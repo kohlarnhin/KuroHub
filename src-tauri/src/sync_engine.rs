@@ -17,8 +17,9 @@ use crate::manifest::{
     LocalCnInfo, ResourceItem, CN_INDEX_URLS, GLOBAL_OFFICIAL_INDEX_URLS, GP_INDEX_URLS,
 };
 use crate::tail_patch::{
-    detect_real_disk_state, download_range_parallel, md5_file_full, probe_pak_tail,
-    probe_sparse_chunk_patch, save_patch_store, DiskStateReport, RawPatchRange,
+    detect_real_disk_state, download_range_parallel, load_patch_manifest, md5_file_full,
+    probe_pak_tail, probe_sparse_chunk_patch, save_patch_store, DiskStateReport, RawPatchRange,
+    TailPatchEntry,
 };
 use crate::win_fs::{
     create_hardlink_replace, get_file_identity, get_volume_info, is_same_hardlink,
@@ -463,6 +464,14 @@ pub async fn analyze_sync_plan(cfg: &AppConfig) -> Result<SyncPlanReport, String
 
         let shared_mode = cfg.sync_mode == "shared_tail_swap";
 
+        // 读取本机已缓存的双向差分补丁清单，避免已同步完毕的硬链接 .pak 在二次扫描时重复计入探测流量
+        let existing_patch_manifest = load_patch_manifest()
+            .filter(|m| m.version == gp_m.version && m.tier.eq_ignore_ascii_case(&tier));
+        let existing_patch_map: HashMap<&str, &TailPatchEntry> = existing_patch_manifest
+            .as_ref()
+            .map(|m| m.entries.iter().map(|e| (e.rel_path.as_str(), e)).collect())
+            .unwrap_or_default();
+
         let mut total_gp_bytes = 0u64;
         let mut already_ready_files = 0usize;
         let mut already_ready_bytes = 0u64;
@@ -498,29 +507,59 @@ pub async fn analyze_sync_plan(cfg: &AppConfig) -> Result<SyncPlanReport, String
                     continue;
                 }
 
+                let gp_independent_ready = gp_file.is_file()
+                    && fs::metadata(&gp_file).map(|m| m.len()).unwrap_or(0) == g.size
+                    && !is_same_hardlink(&cn_file, &gp_file);
+
+                let already_patched = shared_mode
+                    && existing_patch_map.get(g.dest.as_str()).is_some_and(|e| {
+                        e.file_size == g.size
+                            && e.cn_md5.eq_ignore_ascii_case(&c.md5)
+                            && e.gp_md5.eq_ignore_ascii_case(&g.md5)
+                    })
+                    && is_same_hardlink(&cn_file, &gp_file);
+
                 if is_tail_patch_candidate(c, g) && cn_exists_same_size {
-                    tail_patch_files += 1;
-                    tail_patch_bytes += g.size;
-                    tail_probe_est_bytes += 64 * 1024;
+                    if already_patched {
+                        tail_patch_files += 1;
+                        tail_patch_bytes += g.size;
+                        already_ready_files += 1;
+                        already_ready_bytes += g.size;
+                    } else if gp_independent_ready {
+                        already_ready_files += 1;
+                        already_ready_bytes += g.size;
+                    } else {
+                        tail_patch_files += 1;
+                        tail_patch_bytes += g.size;
+                        tail_probe_est_bytes += 64 * 1024;
+                    }
                     continue;
                 }
 
                 if let Some((_cnt, est_dl)) = sparse_patch_candidate_info(c, g) {
                     if cn_exists_same_size {
-                        tail_patch_files += 1;
-                        tail_patch_bytes += g.size;
-                        tail_probe_est_bytes += est_dl;
+                        if already_patched {
+                            tail_patch_files += 1;
+                            tail_patch_bytes += g.size;
+                            already_ready_files += 1;
+                            already_ready_bytes += g.size;
+                        } else if gp_independent_ready {
+                            already_ready_files += 1;
+                            already_ready_bytes += g.size;
+                        } else {
+                            tail_patch_files += 1;
+                            tail_patch_bytes += g.size;
+                            tail_probe_est_bytes += est_dl;
+                        }
                         continue;
                     }
                 }
 
                 // 若目标已有等长非共享文件，稍后在执行时按 MD5 跳过，计划先检查是否存在
-                if gp_file.is_file() && fs::metadata(&gp_file).map(|m| m.len()).unwrap_or(0) == g.size {
-                    if !is_same_hardlink(&cn_file, &gp_file) {
-                        already_ready_files += 1;
-                        already_ready_bytes += g.size;
-                        continue;
-                    }
+                if gp_independent_ready {
+                    already_ready_files += 1;
+                    already_ready_bytes += g.size;
+                    continue;
                 }
 
                 let (reuse_b, dl_b) = calc_chunk_reuse(c, g);

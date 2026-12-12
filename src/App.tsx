@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import { BellRing, X } from "lucide-react";
+import { BellRing, Sparkles, X } from "lucide-react";
 import ShorekeeperStage from "./components/layout/ShorekeeperStage";
 import StatusBanners, {
   SyncProgressBanner,
@@ -8,6 +9,7 @@ import StatusBanners, {
 import TopNavBar from "./components/layout/TopNavBar";
 import { useHomeOverview } from "./hooks/useHomeOverview";
 import { useSyncWorkspace } from "./hooks/useSyncWorkspace";
+import AboutPage from "./pages/about/AboutPage";
 import AccountsPage from "./pages/accounts/AccountsPage";
 import StorageCleanPage from "./pages/cache/StorageCleanPage";
 import CalendarPage from "./pages/calendar/CalendarPage";
@@ -28,6 +30,7 @@ import type {
   NavKey,
   PgrNavKey,
   PgrReminderFiredPayload,
+  UpdateCheckResult,
 } from "./types";
 
 function readInitialGame(): GameKey {
@@ -46,8 +49,14 @@ export default function App() {
   const [pgrNav, setPgrNav] = useState<PgrNavKey>("pgr_home");
   const [kuroBbsActive, setKuroBbsActive] = useState(false);
   const [remindersActive, setRemindersActive] = useState(false);
+  const [aboutActive, setAboutActive] = useState(false);
+  const [updateCheckResult, setUpdateCheckResult] =
+    useState<UpdateCheckResult | null>(null);
+  const [updateToastDismissed, setUpdateToastDismissed] = useState(false);
+  const [updateToastHovered, setUpdateToastHovered] = useState(false);
   const [reminderToast, setReminderToast] =
     useState<PgrReminderFiredPayload | null>(null);
+  const [reminderToastHovered, setReminderToastHovered] = useState(false);
   const [gachaTargetKey, setGachaTargetKey] = useState<string | null>(null);
   const [heroPosterOverride, setHeroPosterOverride] = useState<string>("");
 
@@ -75,11 +84,57 @@ export default function App() {
     };
   }, []);
 
+  // 每次启动后静默检查一次 GitHub 新版本（延迟 2.8 秒不抢首屏，无更新或离线不打扰）
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(() => {
+      invoke<UpdateCheckResult>("check_github_update", { silent: true })
+        .then((res) => {
+          if (active) {
+            setUpdateCheckResult(res);
+          }
+        })
+        .catch(() => {
+          // 离线或网络超时保持静默，不弹窗打扰
+        });
+    }, 2800);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, []);
+
+  // 所有浮窗 Toast 均在 3 秒后自动消失（鼠标悬停时暂停计时）
+  useEffect(() => {
+    if (!reminderToast || reminderToastHovered) return;
+    const timer = window.setTimeout(() => setReminderToast(null), 3000);
+    return () => window.clearTimeout(timer);
+  }, [reminderToast, reminderToastHovered]);
+
+  useEffect(() => {
+    if (
+      !updateCheckResult?.has_update ||
+      updateToastDismissed ||
+      aboutActive ||
+      updateToastHovered
+    ) {
+      return;
+    }
+    const timer = window.setTimeout(() => setUpdateToastDismissed(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, [
+    updateCheckResult,
+    updateToastDismissed,
+    aboutActive,
+    updateToastHovered,
+  ]);
+
   const handleSelectGame = useCallback(
     (next: GameKey) => {
       ws.setBanner(null);
       setKuroBbsActive(false);
       setRemindersActive(false);
+      setAboutActive(false);
       setGame(next);
       try {
         window.localStorage.setItem("kurohub_active_game", next);
@@ -95,6 +150,7 @@ export default function App() {
       ws.setBanner(null);
       setKuroBbsActive(false);
       setRemindersActive(false);
+      setAboutActive(false);
       const mapped: NavKey = key === "endgame" ? "calendar" : key;
       setWuwaNav(mapped);
       if (
@@ -114,6 +170,7 @@ export default function App() {
       ws.setBanner(null);
       setKuroBbsActive(false);
       setRemindersActive(false);
+      setAboutActive(false);
       const mapped: PgrNavKey = key === "pgr_endgame" ? "pgr_calendar" : key;
       setPgrNav(mapped);
       if (mapped === "pgr_home") {
@@ -126,18 +183,29 @@ export default function App() {
   const handleOpenKuroBbs = useCallback(() => {
     ws.setBanner(null);
     setRemindersActive(false);
+    setAboutActive(false);
     setKuroBbsActive(true);
   }, [ws]);
 
   const handleOpenReminders = useCallback(() => {
     ws.setBanner(null);
     setKuroBbsActive(false);
+    setAboutActive(false);
     setRemindersActive(true);
+  }, [ws]);
+
+  const handleOpenAbout = useCallback(() => {
+    ws.setBanner(null);
+    setKuroBbsActive(false);
+    setRemindersActive(false);
+    setAboutActive(true);
+    setUpdateToastDismissed(true);
   }, [ws]);
 
   const handleOpenGachaAccount = useCallback((accountKey: string | null) => {
     setKuroBbsActive(false);
     setRemindersActive(false);
+    setAboutActive(false);
     setGame("wuwa");
     setGachaTargetKey(accountKey);
     setWuwaNav("gacha");
@@ -164,7 +232,7 @@ export default function App() {
     return overview.pgrCalendar?.snapshot.version_cover || "";
   }, [game, heroPosterOverride, overview]);
 
-  const isStandaloneToolView = kuroBbsActive || remindersActive;
+  const isStandaloneToolView = kuroBbsActive || remindersActive || aboutActive;
 
   const isHomeStage =
     !isStandaloneToolView &&
@@ -227,6 +295,9 @@ export default function App() {
         onOpenKuroBbs={handleOpenKuroBbs}
         remindersActive={remindersActive}
         onOpenReminders={handleOpenReminders}
+        aboutActive={aboutActive}
+        onOpenAbout={handleOpenAbout}
+        hasUpdate={Boolean(updateCheckResult?.has_update)}
         multiChannelEnabled={multiChannelEnabled}
         unsavedChangesCount={ws.unsavedChangesCount}
         hasErrorLog={ws.hasErrorLog}
@@ -246,9 +317,15 @@ export default function App() {
           </div>
         )}
 
-        {/* ==================== 独立库街区 / 独立到期提醒视图 ==================== */}
+        {/* ==================== 独立库街区 / 独立到期提醒 / 关于视图 ==================== */}
         {kuroBbsActive && <KuroBbsPage />}
         {remindersActive && <RemindersPage />}
+        {aboutActive && (
+          <AboutPage
+            updateCheckResult={updateCheckResult}
+            onUpdateCheckResult={setUpdateCheckResult}
+          />
+        )}
 
         {/* ==================== 鸣潮视图 ==================== */}
         {!isStandaloneToolView && game === "wuwa" && (
@@ -446,9 +523,54 @@ export default function App() {
         )}
       </main>
 
+      {/* 启动自动检测发现新版本浮窗提醒 */}
+      {updateCheckResult?.has_update && !updateToastDismissed && !aboutActive && (
+        <div
+          onMouseEnter={() => setUpdateToastHovered(true)}
+          onMouseLeave={() => setUpdateToastHovered(false)}
+          className={`kh-glass-card fixed right-6 z-50 flex w-[356px] items-start gap-3 rounded-2xl p-4 ring-1 ring-[#1F74DC]/45 ${
+            reminderToast ? "bottom-[146px]" : "bottom-5"
+          }`}
+        >
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1D6FD6] to-[#3FB8F4] text-white shadow-sm">
+            <Sparkles className="h-[18px] w-[18px]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center justify-between gap-2">
+              <span className="truncate text-[13px] font-bold text-[#0E2240]">
+                发现 KuroHub 新版本 v{updateCheckResult.latest_version}
+              </span>
+              <button
+                type="button"
+                onClick={() => setUpdateToastDismissed(true)}
+                className="shrink-0 rounded-md p-0.5 text-[#7D94B2] transition hover:bg-[#EAF4FF] hover:text-[#0F1F38]"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            </div>
+            <p className="mt-1 text-[12px] leading-relaxed text-[#4E6684]">
+              当前版本 v{updateCheckResult.current_version}，可前往「关于」一键下载并原地完成更新。
+            </p>
+            <div className="mt-2 flex items-center justify-end">
+              <button
+                type="button"
+                onClick={handleOpenAbout}
+                className="text-[12px] font-bold text-[#1F74DC] hover:underline"
+              >
+                前往查看并更新 →
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 软件内右下角浮窗提醒（配合系统 Windows 11 原生桌面通知同步触发） */}
       {reminderToast && (
-        <div className="kh-glass-card fixed bottom-5 right-6 z-50 flex w-[360px] items-start gap-3 rounded-2xl p-4 ring-1 ring-[#2993EC]/50">
+        <div
+          onMouseEnter={() => setReminderToastHovered(true)}
+          onMouseLeave={() => setReminderToastHovered(false)}
+          className="kh-glass-card fixed bottom-5 right-6 z-50 flex w-[360px] items-start gap-3 rounded-2xl p-4 ring-1 ring-[#2993EC]/50"
+        >
           <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1D6FD6] to-[#3FB8F4] text-white shadow-sm">
             <BellRing className="h-[18px] w-[18px]" />
           </span>
@@ -478,6 +600,7 @@ export default function App() {
                   setReminderToast(null);
                   setKuroBbsActive(false);
                   setRemindersActive(false);
+                  setAboutActive(false);
                   setGame("pgr");
                   setPgrNav("pgr_calendar");
                 }}

@@ -3,7 +3,6 @@ import { invoke } from "@tauri-apps/api/core";
 import { Loader2, Save, Search } from "lucide-react";
 import type { AppConfig, PgrEnvironment } from "../../types";
 import ChannelPathRow from "../settings/ChannelPathRow";
-import UpdateCheckerCard from "../../components/common/UpdateCheckerCard";
 
 interface PgrSettingsPageProps {
   draft: AppConfig;
@@ -151,8 +150,6 @@ export default function PgrSettingsPage({
           </label>
         </div>
       </section>
-
-      <UpdateCheckerCard />
 
       <div
         className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white px-5 py-3.5 transition ${

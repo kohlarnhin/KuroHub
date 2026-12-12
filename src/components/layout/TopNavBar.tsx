@@ -24,6 +24,9 @@ interface TopNavBarProps {
   onOpenKuroBbs: () => void;
   remindersActive: boolean;
   onOpenReminders: () => void;
+  aboutActive: boolean;
+  onOpenAbout: () => void;
+  hasUpdate: boolean;
   multiChannelEnabled: boolean;
   unsavedChangesCount: number;
   hasErrorLog: boolean;
@@ -47,6 +50,9 @@ export default function TopNavBar({
   onOpenKuroBbs,
   remindersActive,
   onOpenReminders,
+  aboutActive,
+  onOpenAbout,
+  hasUpdate,
   multiChannelEnabled,
   unsavedChangesCount,
   hasErrorLog,
@@ -83,15 +89,17 @@ export default function TopNavBar({
     ? "kurobbs"
     : remindersActive
       ? "reminders"
-      : game === "wuwa"
-        ? normalizedWuwaKey
-        : normalizedPgrKey;
+      : aboutActive
+        ? "about"
+        : game === "wuwa"
+          ? normalizedWuwaKey
+          : normalizedPgrKey;
 
   useGsapNavUnderline(
     navRef,
     indicatorRef,
     `[data-nav-key="${activeKey}"]`,
-    [game, activeKey, kuroBbsActive, remindersActive, multiChannelEnabled]
+    [game, activeKey, kuroBbsActive, remindersActive, aboutActive, multiChannelEnabled]
   );
 
   const handleHeaderMouseDown = (e: React.MouseEvent<HTMLElement>) => {
@@ -187,7 +195,10 @@ export default function TopNavBar({
         {game === "wuwa"
           ? wuwaNavItems.map((item) => {
               const active =
-                !kuroBbsActive && !remindersActive && normalizedWuwaKey === item.key;
+                !kuroBbsActive &&
+                !remindersActive &&
+                !aboutActive &&
+                normalizedWuwaKey === item.key;
               return (
                 <React.Fragment key={item.key}>
                   {item.key === "paths" && (
@@ -241,7 +252,10 @@ export default function TopNavBar({
             })
           : PGR_NAV_ITEMS.map((item) => {
               const active =
-                !kuroBbsActive && !remindersActive && normalizedPgrKey === item.key;
+                !kuroBbsActive &&
+                !remindersActive &&
+                !aboutActive &&
+                normalizedPgrKey === item.key;
               return (
                 <React.Fragment key={item.key}>
                   {item.key === "pgr_settings" && (
@@ -293,6 +307,23 @@ export default function TopNavBar({
                 </React.Fragment>
               );
             })}
+
+        <button
+          data-nav-key="about"
+          type="button"
+          onClick={onOpenAbout}
+          title={hasUpdate ? "发现 KuroHub 新版本，点击前往更新" : "关于 KuroHub 与版本更新"}
+          className={`relative flex h-full shrink-0 items-center whitespace-nowrap px-2.5 text-[13px] transition-colors ${
+            aboutActive
+              ? "font-bold text-[#1967CC]"
+              : "font-medium text-[#4D6380] hover:text-[#0F1F38]"
+          }`}
+        >
+          关于
+          {hasUpdate && (
+            <span className="ml-1.5 inline-flex h-2 w-2 rounded-full bg-[#1F74DC] shadow-[0_0_8px_rgba(31,116,220,0.75)]" />
+          )}
+        </button>
       </nav>
 
       {/* 右侧：融合系统三按键（最小化 / 固定尺寸占位 / 关闭到托盘） */}

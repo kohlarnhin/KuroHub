@@ -25,14 +25,30 @@ function formatBytes(bytes: number): string {
   return `${(bytes / 1024).toFixed(1)} KB`;
 }
 
-export default function UpdateCheckerCard() {
+interface UpdateCheckerCardProps {
+  initialResult?: UpdateCheckResult | null;
+  onCheckResult?: (res: UpdateCheckResult) => void;
+}
+
+export default function UpdateCheckerCard({
+  initialResult = null,
+  onCheckResult,
+}: UpdateCheckerCardProps = {}) {
   const [meta, setMeta] = useState<AppMetaInfo | null>(null);
   const [checking, setChecking] = useState(false);
   const [updating, setUpdating] = useState(false);
-  const [checkRes, setCheckRes] = useState<UpdateCheckResult | null>(null);
+  const [checkRes, setCheckRes] = useState<UpdateCheckResult | null>(
+    initialResult
+  );
   const [progress, setProgress] = useState<UpdateProgressEvent | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [mirrorPrefix, setMirrorPrefix] = useState("");
+
+  useEffect(() => {
+    if (initialResult && !checkRes) {
+      setCheckRes(initialResult);
+    }
+  }, [initialResult, checkRes]);
 
   useEffect(() => {
     invoke<AppMetaInfo>("get_app_meta")
@@ -60,8 +76,11 @@ export default function UpdateCheckerCard() {
     setErrorMsg(null);
     setProgress(null);
     try {
-      const res = await invoke<UpdateCheckResult>("check_github_update");
+      const res = await invoke<UpdateCheckResult>("check_github_update", {
+        silent: false,
+      });
       setCheckRes(res);
+      onCheckResult?.(res);
     } catch (e) {
       setErrorMsg(String(e));
     } finally {

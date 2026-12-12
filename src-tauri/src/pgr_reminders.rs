@@ -100,7 +100,12 @@ pub fn load_reminder_state() -> PgrReminderState {
 }
 
 pub fn save_reminder_state(state: &PgrReminderState) -> Result<(), String> {
-    db_set_json("pgr", "reminders", state)
+    let mut cleaned = state.clone();
+    let cutoff = (Local::now().date_naive() - Duration::days(7))
+        .format("%Y-%m-%d")
+        .to_string();
+    cleaned.fired_by_date.retain(|d, _| d.as_str() >= cutoff.as_str());
+    db_set_json("pgr", "reminders", &cleaned)
 }
 
 fn to_wide_null(s: &OsStr) -> Vec<u16> {

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -95,6 +95,18 @@ export default function StatusBanners({
   onManualRefresh,
   onDismissBanner,
 }: StatusBannersProps) {
+  const [bannerHovered, setBannerHovered] = useState(false);
+  const dismissRef = useRef(onDismissBanner);
+  dismissRef.current = onDismissBanner;
+
+  useEffect(() => {
+    if (!banner || isBusy || bannerHovered) return;
+    const timer = window.setTimeout(() => {
+      dismissRef.current();
+    }, 3000);
+    return () => window.clearTimeout(timer);
+  }, [banner, isBusy, bannerHovered]);
+
   const hasAny =
     (multiChannelEnabled &&
       (Boolean(volumeWarning) ||
@@ -145,6 +157,8 @@ export default function StatusBanners({
 
       {banner && (
         <div
+          onMouseEnter={() => setBannerHovered(true)}
+          onMouseLeave={() => setBannerHovered(false)}
           className={`flex items-start justify-between gap-2.5 rounded-xl border px-3.5 py-2 text-[12px] leading-snug backdrop-blur-md ${
             banner.type === "ok"
               ? "border-emerald-200/90 bg-emerald-50/90 text-emerald-800"

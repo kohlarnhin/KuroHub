@@ -93,8 +93,8 @@ export default function DashboardPage({
     overview.wuwaPrimaryGacha?.role_name?.trim() ||
     "漂泊者";
   const versionCode =
-    cal?.snapshot.version.version_code || env?.cn_info?.version || "3.8";
-  const versionName = cal?.snapshot.version.version_name || "旧梦凋零的百合";
+    cal?.snapshot.version.version_code || env?.cn_info?.version || "--";
+  const versionName = cal?.snapshot.version.version_name || "版本同步中";
 
   const nextOpenDays = useMemo(() => {
     const u = cal?.snapshot.version.next_open_unix || 0;

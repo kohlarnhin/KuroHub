@@ -1,13 +1,15 @@
 ﻿import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
-  Check,
+  CheckCircle2,
   Image as ImageIcon,
   Loader2,
   RefreshCw,
+  RotateCcw,
   SlidersHorizontal,
   Sparkles,
 } from "lucide-react";
+import ConfirmDialog from "../../components/common/ConfirmDialog";
 import NoticeBanner from "../../components/common/NoticeBanner";
 import { useGsapStagger } from "../../hooks/useGsapReveal";
 import type {
@@ -109,14 +111,21 @@ function CycleDial({
   nowUnix,
   dark,
   accounts,
-  onToggleDone,
+  onRequestComplete,
+  onUndoDone,
   onOpenCalibrate,
 }: {
   cycle: EndgameCycleItem;
   nowUnix: number;
   dark: boolean;
   accounts: { key: string; label: string }[];
-  onToggleDone: (cycleKey: string, accountKey: string) => void;
+  onRequestComplete: (
+    cycleKey: string,
+    cycleName: string,
+    accountKey: string,
+    accountLabel: string
+  ) => void;
+  onUndoDone: (cycleKey: string, accountKey: string) => void;
   onOpenCalibrate?: () => void;
 }) {
   const rem = splitRemaining(cycle.end_unix, nowUnix);
@@ -126,9 +135,13 @@ function CycleDial({
   const c = 2 * Math.PI * r;
   const offset = c * (1 - ratio);
 
-  const doneCount = accounts.filter((a) =>
-    cycle.completed_accounts.includes(a.key)
-  ).length;
+  const doneSet = new Set(cycle.completed_accounts);
+  const doneAccounts = accounts.filter((a) => doneSet.has(a.key));
+  const pendingAccounts = accounts.filter((a) => !doneSet.has(a.key));
+  const doneCount = doneAccounts.length;
+  const lastDoneKey = [...cycle.completed_accounts]
+    .reverse()
+    .find((k) => accounts.some((a) => a.key === k));
 
   return (
     <div
@@ -205,9 +218,27 @@ function CycleDial({
 
           <div className="flex items-center justify-between text-[11.5px]">
             <span className="text-[#7D94B2]">本期进度</span>
-            <span className="font-mono font-bold text-[#1F74DC]">
-              {doneCount} / {accounts.length} 号
-            </span>
+            <div className="flex items-center gap-1.5">
+              <span
+                className={`font-mono font-bold ${
+                  pendingAccounts.length === 0 && accounts.length > 0
+                    ? "text-[#169C67]"
+                    : "text-[#1F74DC]"
+                }`}
+              >
+                {doneCount} / {accounts.length} 号
+              </span>
+              {lastDoneKey && (
+                <button
+                  type="button"
+                  onClick={() => onUndoDone(cycle.cycle_key, lastDoneKey)}
+                  className="rounded p-0.5 text-[#8BA4C2] transition hover:bg-[#EAF4FF] hover:text-[#1F74DC]"
+                  title="误点？撤销最近一次完成"
+                >
+                  <RotateCcw className="h-3 w-3" />
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="truncate text-[10.5px] text-[#7D94B2]">
@@ -216,25 +247,27 @@ function CycleDial({
         </div>
       </div>
 
-      <div className="mt-2.5 flex flex-wrap gap-1.5 border-t border-[#E6F0FA] pt-2">
-        {accounts.map((acc) => {
-          const checked = cycle.completed_accounts.includes(acc.key);
-          return (
+      <div className="mt-2.5 flex min-h-[28px] flex-wrap items-center gap-1.5 border-t border-[#E6F0FA] pt-2">
+        {pendingAccounts.length > 0 ? (
+          pendingAccounts.map((acc) => (
             <button
               key={acc.key}
               type="button"
-              onClick={() => onToggleDone(cycle.cycle_key, acc.key)}
-              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-semibold transition ${
-                checked
-                  ? "bg-[#1F74DC] text-white shadow-sm"
-                  : "border border-[#CBE0F7] bg-white/90 text-[#4C6484] hover:border-[#1F74DC] hover:text-[#1F74DC]"
-              }`}
+              onClick={() =>
+                onRequestComplete(cycle.cycle_key, cycle.name, acc.key, acc.label)
+              }
+              title={`点击标记「${acc.label}」本期已完成`}
+              className="inline-flex items-center rounded-full border border-[#CBE0F7] bg-white/95 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#4C6484] transition hover:border-[#1F74DC] hover:bg-[#EAF4FF] hover:text-[#1F74DC]"
             >
-              {checked && <Check className="h-2.5 w-2.5 stroke-[3]" />}
               <span>{acc.label}</span>
             </button>
-          );
-        })}
+          ))
+        ) : (
+          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#CBEBD9] bg-[#EFFBF4] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#168A5B]">
+            <CheckCircle2 className="h-3 w-3 shrink-0" />
+            <span>本期全部已完成 · 下次重置恢复</span>
+          </div>
+        )}
       </div>
     </div>
   );
@@ -263,6 +296,12 @@ export default function CalendarPage() {
     Record<string, WikiEventDetail>
   >({});
   const [notice, setNotice] = useState<BannerNotice | null>(null);
+  const [pendingComplete, setPendingComplete] = useState<{
+    cycleKey: string;
+    cycleName: string;
+    accountKey: string;
+    accountLabel: string;
+  } | null>(null);
 
   const nowUnix = Math.floor(Date.now() / 1000);
 
@@ -509,7 +548,10 @@ export default function CalendarPage() {
                 nowUnix={nowUnix}
                 dark={idx === 0}
                 accounts={checklistAccounts}
-                onToggleDone={handleToggleDone}
+                onRequestComplete={(cycleKey, cycleName, accountKey, accountLabel) =>
+                  setPendingComplete({ cycleKey, cycleName, accountKey, accountLabel })
+                }
+                onUndoDone={handleToggleDone}
                 onOpenCalibrate={
                   cycle.calibratable
                     ? () => {
@@ -743,6 +785,38 @@ export default function CalendarPage() {
           onClose={() => setActiveEventModal(null)}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingComplete)}
+        title="确认完成周期挑战"
+        description={
+          pendingComplete ? (
+            <>
+              确认将账号{" "}
+              <strong className="text-[#0E2240]">
+                「{pendingComplete.accountLabel}」
+              </strong>{" "}
+              的{" "}
+              <strong className="text-[#1D6FD6]">
+                「{pendingComplete.cycleName}」
+              </strong>{" "}
+              标记为本期已完成吗？
+            </>
+          ) : null
+        }
+        hint="确认后该账号标签将立即隐藏，并在下个周期重置后自动恢复展示。"
+        confirmText="确认完成"
+        onCancel={() => setPendingComplete(null)}
+        onConfirm={() => {
+          if (pendingComplete) {
+            handleToggleDone(
+              pendingComplete.cycleKey,
+              pendingComplete.accountKey
+            );
+            setPendingComplete(null);
+          }
+        }}
+      />
     </div>
   );
 }

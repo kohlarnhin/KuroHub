@@ -1082,13 +1082,58 @@ async fn enrich_banners_and_featured_art(
     (primary_poster, primary_portrait)
 }
 
+fn prune_expired_snapshot_items(snap: &mut OfficialCalendarSnapshot, now_unix: i64) {
+    // 清理上版本已过期的卡池（仅当仍有活跃/未结束卡池时过滤，避免断网离线兜底全空）
+    let active_banners: Vec<CalendarBanner> = snap
+        .banners
+        .iter()
+        .filter(|b| b.end_unix == 0 || b.end_unix > now_unix)
+        .cloned()
+        .collect();
+    if !active_banners.is_empty() {
+        snap.banners = active_banners;
+    }
+
+    // 自动清理已结束的旧版本活动，保留进行中与常驻活动
+    snap.events
+        .retain(|ev| ev.end_unix == 0 || ev.end_unix > now_unix);
+}
+
+fn prune_stale_completed_cycles(state: &mut PersistedCalendarState, active_keys: &[&str]) -> bool {
+    let before = state.completed.len();
+    state
+        .completed
+        .retain(|k, _| active_keys.iter().any(|ak| ak == k));
+    state.completed.len() != before
+}
+
+fn is_snapshot_stale_for_version_rollover(snap: &OfficialCalendarSnapshot, now_unix: i64) -> bool {
+    // 1. 当前缓存版本已到达结束时间（例如 3.8 结束、4.0 开启）-> 立刻失效缓存重拉
+    if snap.version.end_unix > 0 && now_unix >= snap.version.end_unix {
+        return true;
+    }
+    // 2. 缓存中包含已到期的卡池或活动 -> 立刻刷新清理上期残留
+    let has_expired_banner = snap
+        .banners
+        .iter()
+        .any(|b| b.end_unix > 0 && now_unix >= b.end_unix);
+    let has_expired_event = snap
+        .events
+        .iter()
+        .any(|e| e.end_unix > 0 && now_unix >= e.end_unix);
+    has_expired_banner || has_expired_event
+}
+
 fn assemble_calendar_response(
-    state: &PersistedCalendarState,
-    snapshot: OfficialCalendarSnapshot,
+    state: &mut PersistedCalendarState,
+    mut snapshot: OfficialCalendarSnapshot,
     from_cache: bool,
     fetch_warning: Option<String>,
 ) -> CalendarResponse {
     let now = Local::now();
+    let now_unix = now.timestamp();
+
+    prune_expired_snapshot_items(&mut snapshot, now_unix);
 
     let (tower_s, tower_e, tower_key) =
         compute_28d_cycle("tower", &state.tower_anchor_date, now);
@@ -1102,6 +1147,19 @@ fn assemble_calendar_response(
         .get(0..10)
         .unwrap_or("current");
     let matrix_key = format!("matrix_{matrix_end_date}");
+
+    // 自动清理已过期的历史周期打卡记录，只保留当前周期（换期/换版本零垃圾残留）
+    if prune_stale_completed_cycles(
+        state,
+        &[
+            tower_key.as_str(),
+            whiwa_key.as_str(),
+            matrix_key.as_str(),
+            gw_key.as_str(),
+        ],
+    ) {
+        let _ = save_calendar_state(state);
+    }
 
     let endgame_cycles = vec![
         EndgameCycleItem {
@@ -1182,14 +1240,15 @@ pub async fn get_calendar_data(
     let now_unix = Local::now().timestamp();
 
     if !force_refresh {
-        if let Some(cached) = &state.cached_snapshot {
+        if let Some(cached) = state.cached_snapshot.clone() {
             if now_unix - cached.fetched_unix < 3600
                 && !cached.banners.is_empty()
                 && !cached.featured_poster_url.is_empty()
+                && !is_snapshot_stale_for_version_rollover(&cached, now_unix)
             {
                 return Ok(assemble_calendar_response(
-                    &state,
-                    cached.clone(),
+                    &mut state,
+                    cached,
                     true,
                     None,
                 ));
@@ -1198,15 +1257,17 @@ pub async fn get_calendar_data(
     }
 
     match fetch_official_calendar_snapshot(cfg).await {
-        Ok(snap) => {
+        Ok(mut snap) => {
+            prune_expired_snapshot_items(&mut snap, now_unix);
             state.cached_snapshot = Some(snap.clone());
+            let resp = assemble_calendar_response(&mut state, snap, false, None);
             let _ = save_calendar_state(&state);
-            Ok(assemble_calendar_response(&state, snap, false, None))
+            Ok(resp)
         }
         Err(err) => {
             if let Some(cached) = state.cached_snapshot.clone() {
                 Ok(assemble_calendar_response(
-                    &state,
+                    &mut state,
                     cached,
                     true,
                     Some(format!("实时拉取失败，已展示上次本地缓存：{err}")),
@@ -1431,5 +1492,110 @@ mod tests {
         assert_eq!(k_after, "gateways_2026-12-14");
         assert_eq!(s2.format("%Y-%m-%d %H:%M").to_string(), "2026-12-14 04:00");
         assert_eq!(e2.format("%Y-%m-%d %H:%M").to_string(), "2026-12-21 04:00");
+    }
+
+    #[test]
+    fn test_version_rollover_auto_cleanup() {
+        let now_unix = 1800000000i64;
+        let mut snap = OfficialCalendarSnapshot {
+            fetched_at: "2026-12-22 11:00:00".to_string(),
+            fetched_unix: now_unix - 100,
+            version: VersionTimelineInfo {
+                version_code: "3.8".to_string(),
+                version_name: "旧版本".to_string(),
+                start_time: String::new(),
+                end_time: String::new(),
+                start_unix: now_unix - 3_000_000,
+                end_unix: now_unix - 10, // 已结束，应触发失效
+                total_days: 42,
+                next_maint_time: String::new(),
+                next_open_time: String::new(),
+                next_open_unix: 0,
+                calendar_image_url: String::new(),
+            },
+            matrix: MatrixOfficialInfo {
+                cycle_label: String::new(),
+                start_time: String::new(),
+                end_time: String::new(),
+                start_unix: 0,
+                end_unix: 0,
+                from_notice: false,
+            },
+            banners: vec![
+                CalendarBanner {
+                    id: "old".to_string(),
+                    title: "旧版本卡池".to_string(),
+                    category: "char_up".to_string(),
+                    five_stars: vec![],
+                    four_stars: vec![],
+                    start_time: String::new(),
+                    end_time: String::new(),
+                    start_unix: now_unix - 1000,
+                    end_unix: now_unix - 10,
+                    icon_urls: vec![],
+                    poster_url: String::new(),
+                },
+                CalendarBanner {
+                    id: "new".to_string(),
+                    title: "4.0新卡池".to_string(),
+                    category: "char_up".to_string(),
+                    five_stars: vec![],
+                    four_stars: vec![],
+                    start_time: String::new(),
+                    end_time: String::new(),
+                    start_unix: now_unix - 10,
+                    end_unix: now_unix + 1_000_000,
+                    icon_urls: vec![],
+                    poster_url: String::new(),
+                },
+            ],
+            events: vec![
+                CalendarEvent {
+                    id: "old_ev".to_string(),
+                    title: "已结束旧活动".to_string(),
+                    category: "event".to_string(),
+                    start_time: String::new(),
+                    end_time: String::new(),
+                    start_unix: now_unix - 1000,
+                    end_unix: now_unix - 5,
+                    image_url: String::new(),
+                    link_url: String::new(),
+                    wiki_entry_id: String::new(),
+                },
+                CalendarEvent {
+                    id: "new_ev".to_string(),
+                    title: "4.0新活动".to_string(),
+                    category: "event".to_string(),
+                    start_time: String::new(),
+                    end_time: String::new(),
+                    start_unix: now_unix - 5,
+                    end_unix: now_unix + 800_000,
+                    image_url: String::new(),
+                    link_url: String::new(),
+                    wiki_entry_id: String::new(),
+                },
+            ],
+            featured_poster_url: String::new(),
+            featured_portrait_url: String::new(),
+        };
+
+        assert!(is_snapshot_stale_for_version_rollover(&snap, now_unix));
+        prune_expired_snapshot_items(&mut snap, now_unix);
+        assert_eq!(snap.banners.len(), 1);
+        assert_eq!(snap.banners[0].id, "new");
+        assert_eq!(snap.events.len(), 1);
+        assert_eq!(snap.events[0].id, "new_ev");
+
+        let mut st = PersistedCalendarState::default();
+        st.completed.insert("tower_2026-11-09".to_string(), vec!["cn_1".to_string()]);
+        st.completed.insert("matrix_2026-12-22".to_string(), vec!["cn_1".to_string()]);
+        st.completed.insert("tower_2026-12-07".to_string(), vec!["cn_1".to_string()]);
+        let pruned = prune_stale_completed_cycles(
+            &mut st,
+            &["tower_2026-12-07", "whiwa_2026-11-23", "matrix_2027-02-02", "gateways_2026-12-21"],
+        );
+        assert!(pruned);
+        assert_eq!(st.completed.len(), 1);
+        assert!(st.completed.contains_key("tower_2026-12-07"));
     }
 }

@@ -859,13 +859,44 @@ pub async fn fetch_pgr_wiki_snapshot(cfg: &AppConfig) -> Result<PgrWikiSnapshot,
     Ok(snap)
 }
 
+fn prune_pgr_expired_items(snap: &mut PgrWikiSnapshot, now_unix: i64) {
+    let active_banners: Vec<PgrBannerItem> = snap
+        .banners
+        .iter()
+        .filter(|b| b.end_unix == 0 || b.end_unix > now_unix)
+        .cloned()
+        .collect();
+    if !active_banners.is_empty() {
+        snap.banners = active_banners;
+    }
+    snap.events
+        .retain(|ev| ev.end_unix == 0 || ev.end_unix > now_unix);
+}
+
+fn is_pgr_snapshot_stale(snap: &PgrWikiSnapshot, now_unix: i64) -> bool {
+    if snap.version_end_unix > 0 && now_unix >= snap.version_end_unix {
+        return true;
+    }
+    let has_expired_banner = snap
+        .banners
+        .iter()
+        .any(|b| b.end_unix > 0 && now_unix >= b.end_unix);
+    let has_expired_event = snap
+        .events
+        .iter()
+        .any(|e| e.end_unix > 0 && now_unix >= e.end_unix);
+    has_expired_banner || has_expired_event
+}
+
 fn assemble_pgr_calendar_response(
-    state: &PgrCalendarState,
-    snap: PgrWikiSnapshot,
+    state: &mut PgrCalendarState,
+    mut snap: PgrWikiSnapshot,
     from_cache: bool,
     fetch_warning: Option<String>,
 ) -> PgrCalendarResponse {
     let now = Local::now();
+    let now_unix = now.timestamp();
+    prune_pgr_expired_items(&mut snap, now_unix);
 
     let (ppc_s, ppc_e, ppc_key) =
         advance_repeat_cycle("ppc", &snap.ppc_anchor_start, &snap.ppc_anchor_end, 7, now);
@@ -884,6 +915,21 @@ fn assemble_pgr_calendar_response(
         14,
         now,
     );
+
+    // 自动清理已过期的历史周期打卡记录，只保留当前周期
+    let active_keys = [
+        ppc_key.as_str(),
+        wz_key.as_str(),
+        clash_key.as_str(),
+        norman_key.as_str(),
+    ];
+    let before = state.completed.len();
+    state
+        .completed
+        .retain(|k, _| active_keys.iter().any(|ak| ak == k));
+    if state.completed.len() != before {
+        let _ = save_pgr_calendar_state(state);
+    }
 
     let endgame_cycles = vec![
         PgrEndgameCycle {
@@ -966,11 +1012,14 @@ pub async fn get_pgr_calendar_data(
     let now_unix = Local::now().timestamp();
 
     if !force_refresh {
-        if let Some(cached) = &state.cached_snapshot {
-            if now_unix - cached.fetched_unix < 3600 && !cached.events.is_empty() {
+        if let Some(cached) = state.cached_snapshot.clone() {
+            if now_unix - cached.fetched_unix < 3600
+                && !cached.events.is_empty()
+                && !is_pgr_snapshot_stale(&cached, now_unix)
+            {
                 return Ok(assemble_pgr_calendar_response(
-                    &state,
-                    cached.clone(),
+                    &mut state,
+                    cached,
                     true,
                     None,
                 ));
@@ -979,15 +1028,17 @@ pub async fn get_pgr_calendar_data(
     }
 
     match fetch_pgr_wiki_snapshot(cfg).await {
-        Ok(snap) => {
+        Ok(mut snap) => {
+            prune_pgr_expired_items(&mut snap, now_unix);
             state.cached_snapshot = Some(snap.clone());
+            let resp = assemble_pgr_calendar_response(&mut state, snap, false, None);
             let _ = save_pgr_calendar_state(&state);
-            Ok(assemble_pgr_calendar_response(&state, snap, false, None))
+            Ok(resp)
         }
         Err(err) => {
             if let Some(cached) = state.cached_snapshot.clone() {
                 Ok(assemble_pgr_calendar_response(
-                    &state,
+                    &mut state,
                     cached,
                     true,
                     Some(format!("实时拉取失败，已展示上次本地缓存：{err}")),

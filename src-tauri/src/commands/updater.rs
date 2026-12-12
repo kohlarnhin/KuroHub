@@ -30,18 +30,30 @@ pub fn open_data_dir() -> Result<(), String> {
 pub async fn check_github_update(
     rt: State<'_, RuntimeState>,
     app: AppHandle,
+    silent: Option<bool>,
 ) -> Result<UpdateCheckResult, String> {
+    let is_silent = silent.unwrap_or(false);
     let cfg = load_config();
-    push_log(&rt, Some(&app), "info", "正在连接 GitHub 检查 KuroHub 新版本...");
+    if !is_silent {
+        push_log(&rt, Some(&app), "info", "正在连接 GitHub 检查 KuroHub 新版本...");
+    }
     let res = run_check_update(&cfg).await;
     match &res {
-        Ok(r) => push_log(
-            &rt,
-            Some(&app),
-            if r.has_update { "ok" } else { "info" },
-            format!("[版本检查] {}", r.message),
-        ),
-        Err(e) => push_log(&rt, Some(&app), "warn", format!("[版本检查] {e}")),
+        Ok(r) => {
+            if !is_silent || r.has_update {
+                push_log(
+                    &rt,
+                    Some(&app),
+                    if r.has_update { "ok" } else { "info" },
+                    format!("[版本检查] {}", r.message),
+                );
+            }
+        }
+        Err(e) => {
+            if !is_silent {
+                push_log(&rt, Some(&app), "warn", format!("[版本检查] {e}"));
+            }
+        }
     }
     res
 }

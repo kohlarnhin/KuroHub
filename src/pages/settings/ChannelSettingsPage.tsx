@@ -3,7 +3,6 @@ import { GitFork, Loader2, Save, Search } from "lucide-react";
 import type { AppConfig, EnvironmentSummary } from "../../types";
 import ChannelPathRow from "./ChannelPathRow";
 import SyncStrategyCards from "./SyncStrategyCards";
-import UpdateCheckerCard from "../../components/common/UpdateCheckerCard";
 
 interface ChannelSettingsPageProps {
   draft: AppConfig;
@@ -268,9 +267,6 @@ export default function ChannelSettingsPage({
           </div>
         </section>
       )}
-
-      {/* 绿色单文件加密数据库与 GitHub Releases 在线更新 */}
-      <UpdateCheckerCard />
 
       {/* 底部未保存变更条 */}
       <div
