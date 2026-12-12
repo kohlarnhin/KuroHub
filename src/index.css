@@ -1,0 +1,271 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ============================================================
+ * KuroHub 统一浅色视觉体系 · 鸣潮守岸冰雾瓷白美学
+ * 纯净通透浅蓝白画布 + 珠光毛玻璃白卡 + 守岸冰青主色（零黑按钮、零灰底）
+ * ============================================================ */
+:root,
+[data-game="wuwa"],
+[data-game="pgr"] {
+  --accent: #1f74dc;
+  --accent-hover: #185eb8;
+  --accent-cyan: #3ab6f2;
+  --accent-soft: #eaf4ff;
+  --accent-soft-hover: #dceeff;
+  --accent-border: #c5dff9;
+  --accent-track: #e4effa;
+  --accent-bar-muted: #9bc8f4;
+  --gold: #cf9c46;
+  --ink: #0f1f38;
+  --ink-muted: #566c8a;
+  --ink-subtle: #8297b2;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: #f3f8fe;
+  color: #0f1f38;
+  font-family: "Inter", "Segoe UI", "Microsoft YaHei UI", "PingFang SC", sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* 珠光纯白毛玻璃卡片（悬浮于冰雾浅蓝画布之上，干净高级） */
+.kh-glass-card {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(22px) saturate(130%);
+  -webkit-backdrop-filter: blur(22px) saturate(130%);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 8px 24px rgba(24, 78, 148, 0.055),
+    0 1px 4px rgba(15, 34, 68, 0.025),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease;
+}
+
+.kh-glass-card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(190, 222, 252, 0.95);
+  box-shadow:
+    0 18px 42px rgba(24, 78, 148, 0.12),
+    0 2px 8px rgba(15, 34, 68, 0.04);
+}
+
+/* 冰青微蓝精选强调卡（浅色版右侧当期 UP / 首张高难卡，与全页柔和融为一体） */
+.kh-glass-accent {
+  background: linear-gradient(
+    142deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(232, 244, 255, 0.9) 62%,
+    rgba(220, 239, 255, 0.92) 100%
+  );
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
+  border: 1px solid rgba(198, 226, 254, 0.95);
+  box-shadow:
+    0 10px 26px rgba(26, 90, 168, 0.075),
+    0 1px 4px rgba(15, 34, 68, 0.025),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+  transition:
+    transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease;
+}
+
+.kh-glass-accent:hover {
+  transform: translateY(-2px);
+  border-color: rgba(148, 202, 252, 0.95);
+  box-shadow:
+    0 20px 44px rgba(26, 90, 168, 0.15),
+    0 2px 8px rgba(15, 34, 68, 0.04);
+}
+
+/* 兼容类名：旧引用自动映射到统一浅色强调卡 */
+.kh-glass-dark {
+  background: linear-gradient(
+    142deg,
+    rgba(255, 255, 255, 0.94) 0%,
+    rgba(234, 245, 255, 0.9) 100%
+  );
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(200, 228, 254, 0.95);
+  box-shadow:
+    0 8px 24px rgba(24, 78, 148, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+/* 浅色流光启动坞（半透纯白冰玻） */
+.kh-launch-dock {
+  background: linear-gradient(
+    96deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(244, 250, 255, 0.86) 58%,
+    rgba(232, 245, 255, 0.9) 100%
+  );
+  backdrop-filter: blur(24px) saturate(135%);
+  -webkit-backdrop-filter: blur(24px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.98);
+  box-shadow:
+    0 12px 34px rgba(24, 82, 152, 0.09),
+    0 1px 3px rgba(15, 34, 68, 0.03),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+/* 浅色瓷白胶囊（顶栏切换器、状态徽章、二级按钮） */
+.kh-light-pill {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(206, 228, 250, 0.88);
+  box-shadow: 0 4px 14px rgba(24, 80, 150, 0.055);
+}
+
+.kh-dark-pill {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(206, 228, 250, 0.88);
+  box-shadow: 0 4px 14px rgba(24, 80, 150, 0.055);
+}
+
+/* 主操作按钮：守岸冰蓝渐变（清爽亮丽，绝无黑色按钮！） */
+.kh-azure-btn,
+.kh-pearl-cta {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1d6fd6 0%, #37a9ef 100%);
+  color: #ffffff;
+  border: 1px solid rgba(114, 194, 252, 0.55);
+  box-shadow:
+    0 8px 22px rgba(29, 111, 214, 0.28),
+    inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  transition:
+    transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 0.24s ease,
+    filter 0.2s ease;
+}
+
+.kh-azure-btn::after,
+.kh-pearl-cta::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    112deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.32) 50%,
+    transparent 80%
+  );
+  transform: translateX(-130%);
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.kh-azure-btn:hover,
+.kh-pearl-cta:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.04);
+  box-shadow:
+    0 12px 28px rgba(29, 111, 214, 0.36),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.kh-azure-btn:hover::after,
+.kh-pearl-cta:hover::after {
+  transform: translateX(130%);
+}
+
+.kh-azure-btn:active,
+.kh-pearl-cta:active {
+  transform: scale(0.975);
+}
+
+/* 进度轨道发光条 */
+.kh-glow-bar {
+  background: linear-gradient(90deg, #2178de 0%, #4ec2f9 100%);
+  box-shadow: 0 0 8px rgba(58, 182, 242, 0.35);
+}
+
+/* 子页面统一瓷白冰蓝语义 */
+.kh-subpage-scope .bg-white {
+  background-color: rgba(255, 255, 255, 0.92);
+}
+
+.kh-subpage-scope .border-\[\#EAE6DF\],
+.kh-subpage-scope .border-\[\#EFECE7\],
+.kh-subpage-scope .border-\[\#E6E2DC\] {
+  border-color: rgba(206, 228, 250, 0.85);
+}
+
+.kh-subpage-scope .text-\[\#1C1917\] {
+  color: #0f1f38;
+}
+
+.kh-subpage-scope .text-\[\#78716C\],
+.kh-subpage-scope .text-\[\#57534E\] {
+  color: #566c8a;
+}
+
+.kh-subpage-scope .text-\[\#A8A29E\] {
+  color: #8297b2;
+}
+
+input[type="range"] {
+  accent-color: var(--accent);
+}
+
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+}
+
+*:hover::-webkit-scrollbar-thumb {
+  background: rgba(31, 116, 220, 0.2);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(31, 116, 220, 0.4);
+}
+
+/* 卡片内细滚条：默认透明，仅在鼠标悬停到该卡片区域时显示 */
+.kh-card-scroll::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.kh-card-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.kh-card-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+}
+
+.kh-glass-card:hover .kh-card-scroll::-webkit-scrollbar-thumb,
+.kh-glass-accent:hover .kh-card-scroll::-webkit-scrollbar-thumb,
+.kh-card-scroll:hover::-webkit-scrollbar-thumb {
+  background: rgba(31, 116, 220, 0.24);
+}
+
+.kh-card-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(31, 116, 220, 0.45);
+}

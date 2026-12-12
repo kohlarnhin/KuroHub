@@ -1,0 +1,65 @@
+use crate::commands::{push_log, RuntimeState};
+use crate::config::{data_dir, load_config};
+use crate::updater::{
+    check_github_update as run_check_update,
+    download_and_apply_update as run_download_update,
+    get_app_meta as read_app_meta,
+    AppMetaInfo, UpdateCheckResult,
+};
+use std::fs;
+use std::process::Command;
+use tauri::{AppHandle, State};
+
+#[tauri::command]
+pub fn get_app_meta() -> AppMetaInfo {
+    read_app_meta()
+}
+
+#[tauri::command]
+pub fn open_data_dir() -> Result<(), String> {
+    let dir = data_dir();
+    fs::create_dir_all(&dir).map_err(|e| format!("创建数据目录失败: {e}"))?;
+    Command::new("explorer.exe")
+        .arg(&dir)
+        .spawn()
+        .map_err(|e| format!("打开数据目录失败: {e}"))?;
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn check_github_update(
+    rt: State<'_, RuntimeState>,
+    app: AppHandle,
+) -> Result<UpdateCheckResult, String> {
+    let cfg = load_config();
+    push_log(&rt, Some(&app), "info", "正在连接 GitHub 检查 KuroHub 新版本...");
+    let res = run_check_update(&cfg).await;
+    match &res {
+        Ok(r) => push_log(
+            &rt,
+            Some(&app),
+            if r.has_update { "ok" } else { "info" },
+            format!("[版本检查] {}", r.message),
+        ),
+        Err(e) => push_log(&rt, Some(&app), "warn", format!("[版本检查] {e}")),
+    }
+    res
+}
+
+#[tauri::command]
+pub async fn download_and_apply_update(
+    rt: State<'_, RuntimeState>,
+    app: AppHandle,
+    download_url: String,
+    mirror_prefix: Option<String>,
+) -> Result<String, String> {
+    let cfg = load_config();
+    let mirror = mirror_prefix.unwrap_or_default();
+    push_log(&rt, Some(&app), "info", "开始下载 KuroHub 新版本并准备原地更新...");
+    let res = run_download_update(&cfg, &app, &download_url, &mirror).await;
+    match &res {
+        Ok(msg) => push_log(&rt, Some(&app), "ok", msg),
+        Err(e) => push_log(&rt, Some(&app), "error", format!("[原地更新] {e}")),
+    }
+    res
+}
