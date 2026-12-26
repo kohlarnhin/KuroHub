@@ -263,29 +263,76 @@ export function Segmented<T extends string>({
   size?: "sm" | "md";
   className?: string;
 }) {
+  const wrapRef = React.useRef<HTMLDivElement>(null);
+  const btnRefs = React.useRef<Record<string, HTMLButtonElement | null>>({});
+  const [thumb, setThumb] = React.useState<{ left: number; width: number } | null>(null);
+  const [animate, setAnimate] = React.useState(false);
+
+  const measure = React.useCallback(() => {
+    const el = btnRefs.current[value];
+    if (!el) {
+      setThumb(null);
+      return;
+    }
+    setThumb({ left: el.offsetLeft, width: el.offsetWidth });
+  }, [value]);
+
+  // 首次定位不做动画，之后切换时滑动
+  React.useLayoutEffect(() => {
+    measure();
+  }, [measure, options.length]);
+  React.useEffect(() => {
+    const id = requestAnimationFrame(() => setAnimate(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
+  React.useEffect(() => {
+    const wrap = wrapRef.current;
+    if (!wrap || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => measure());
+    ro.observe(wrap);
+    return () => ro.disconnect();
+  }, [measure]);
+
   return (
     <div
+      ref={wrapRef}
       role="tablist"
       className={cx(
-        "inline-flex items-center rounded-full bg-[#E3ECF8] p-1 font-semibold",
+        "relative inline-flex items-center rounded-full bg-[#E3ECF8] p-1 font-semibold",
         size === "sm" ? "text-[12px]" : "text-[13px]",
         className
       )}
     >
+      {thumb && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute bottom-1 top-1 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+          style={{
+            left: thumb.left,
+            width: thumb.width,
+            transition: animate
+              ? "left 280ms cubic-bezier(0.32,0.72,0,1), width 280ms cubic-bezier(0.32,0.72,0,1)"
+              : "none",
+          }}
+        />
+      )}
       {options.map((o) => {
         const on = o.value === value;
         return (
           <button
             key={o.value}
+            ref={(el) => {
+              btnRefs.current[o.value] = el;
+            }}
             type="button"
             role="tab"
             aria-selected={on}
             disabled={o.disabled}
             onClick={() => onChange(o.value)}
             className={cx(
-              "whitespace-nowrap rounded-full transition-colors disabled:opacity-40",
+              "relative z-[1] whitespace-nowrap rounded-full transition-colors duration-200 disabled:opacity-40",
               size === "sm" ? "px-3 py-1" : "px-4 py-1.5",
-              on ? "bg-white text-black shadow-[0_1px_3px_rgba(0,0,0,0.08)]" : "text-[#6B6B70] hover:text-black"
+              on ? "text-black" : "text-[#6B6B70] hover:text-black"
             )}
           >
             {o.label}

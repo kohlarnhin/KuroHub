@@ -1,3 +1,4 @@
+import { Segmented } from "./components/ui/ios";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -396,42 +397,18 @@ export default function App() {
             {isWuwaSettingsGroup && (
               <div className="kh-subpage-scope mx-auto w-full max-w-[1480px] space-y-4 pb-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <div className="inline-flex items-center rounded-full bg-[#E3ECF8] p-1 text-[13px]">
-                    <button
-                      type="button"
-                      onClick={() => handleSelectWuwaNav("paths")}
-                      className={`rounded-full px-4 py-1.5 transition-colors ${
-                        wuwaNav === "paths"
-                          ? "bg-white font-semibold text-black shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
-                          : "font-semibold text-[#6B6B70] hover:text-black"
-                      }`}
-                    >
-                      路径与多渠道
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectWuwaNav("cache")}
-                      className={`rounded-full px-4 py-1.5 transition-colors ${
-                        wuwaNav === "cache"
-                          ? "bg-white font-semibold text-black shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
-                          : "font-semibold text-[#6B6B70] hover:text-black"
-                      }`}
-                    >
-                      存储与清理（{ws.volumeMetrics.shortRoot}{" "}
-                      {ws.volumeMetrics.freeGb} GB）
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleSelectWuwaNav("guide")}
-                      className={`rounded-full px-4 py-1.5 transition-colors ${
-                        wuwaNav === "guide"
-                          ? "bg-white font-semibold text-black shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
-                          : "font-semibold text-[#6B6B70] hover:text-black"
-                      }`}
-                    >
-                      使用指南
-                    </button>
-                  </div>
+                  <Segmented
+                    value={wuwaNav === "cache" || wuwaNav === "guide" ? wuwaNav : "paths"}
+                    onChange={(v) => handleSelectWuwaNav(v as "paths" | "cache" | "guide")}
+                    options={[
+                      { value: "paths", label: "路径与多渠道" },
+                      {
+                        value: "cache",
+                        label: `存储与清理（${ws.volumeMetrics.shortRoot} ${ws.volumeMetrics.freeGb} GB）`,
+                      },
+                      { value: "guide", label: "使用指南" },
+                    ]}
+                  />
                 </div>
 
                 {wuwaStatusBannerNode}
