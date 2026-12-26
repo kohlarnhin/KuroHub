@@ -113,9 +113,9 @@ export default function AboutPage({
         }
       />
 
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+      <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
         {/* 左列：项目主卡 + 四个原则色卡 */}
-        <div className="min-w-0 space-y-4">
+        <div className="flex min-w-0 flex-col gap-4">
           <HeroWidget tone="blue" >
             <div className="flex items-center gap-4">
               <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] bg-white">
@@ -129,7 +129,7 @@ export default function AboutPage({
                     v{meta?.version || "1.0.1"}
                   </span>
                   {meta?.is_preview_build && (
-                    <span className="rounded-full bg-[#FF9500] px-2.5 py-0.5 text-[12px] font-bold">
+                    <span className="rounded-full bg-[#FFF3E3] px-2.5 py-0.5 text-[12px] font-bold !text-[#D97706]">
                       预览版
                     </span>
                   )}
@@ -156,21 +156,26 @@ export default function AboutPage({
             </div>
           </HeroWidget>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid flex-1 auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2">
             {HIGHLIGHTS.map((item) => {
               const Icon = item.icon;
               const t = TINT[item.tone];
               return (
-                <TintWidget key={item.title} tone={item.tone} className="!p-5">
-                  <div className="flex items-center gap-2">
-                    <Icon className="h-[18px] w-[18px]" style={{ color: t.label }} />
-                    <span className="text-[15px] font-bold" style={{ color: t.ink }}>
+                <TintWidget key={item.title} tone={item.tone} className="flex flex-col justify-between !p-5">
+                  <span
+                    className="flex h-11 w-11 items-center justify-center rounded-[14px] bg-white/75"
+                    style={{ color: t.label }}
+                  >
+                    <Icon className="h-[22px] w-[22px]" />
+                  </span>
+                  <div className="mt-4">
+                    <div className="text-[17px] font-bold" style={{ color: t.ink }}>
                       {item.title}
-                    </span>
+                    </div>
+                    <p className="mt-1.5 text-[12.5px] leading-relaxed" style={{ color: t.ink, opacity: 0.75 }}>
+                      {item.desc}
+                    </p>
                   </div>
-                  <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: t.ink, opacity: 0.75 }}>
-                    {item.desc}
-                  </p>
                 </TintWidget>
               );
             })}

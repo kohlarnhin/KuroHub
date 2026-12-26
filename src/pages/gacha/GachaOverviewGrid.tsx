@@ -32,7 +32,7 @@ export default function GachaOverviewGrid({ analysis, histogramData: h }: GachaO
   const gold = TINT.gold;
 
   return (
-    <div className="grid min-h-0 grid-cols-2 gap-4">
+    <div className="grid min-h-0 flex-1 grid-cols-2 grid-rows-[auto_minmax(0,1fr)] gap-4">
       {/* 累计唤取 */}
       <Widget className="flex min-w-0 flex-col justify-between !p-5">
         <WidgetHeader label="累计唤取" right={analysis.luck_rank || undefined} />
@@ -101,13 +101,13 @@ export default function GachaOverviewGrid({ analysis, histogramData: h }: GachaO
       </TintWidget>
 
       {/* 出金分布 */}
-      <Widget className="col-span-2 flex min-w-0 flex-col justify-between !p-5">
+      <Widget className="col-span-2 flex min-h-[200px] min-w-0 flex-col !p-5">
         <WidgetHeader
           label="出金分布"
           right={h.totalCount > 0 ? (h.fromPool ? `本池 ${h.totalCount} 金` : `全部 ${h.totalCount} 金`) : undefined}
         />
-        <div className="mt-3">
-          <div className="flex h-[56px] items-end gap-[6px]">
+        <div className="mt-3 flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-[56px] flex-1 items-end gap-[6px]">
             {h.buckets.map((b, idx) => {
               const isPeak = idx === h.peakIdx && b.count > 0;
               const pct = b.count > 0 ? Math.max(14, Math.round((b.count / h.maxCount) * 100)) : 0;

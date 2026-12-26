@@ -392,14 +392,14 @@ export default function KuroBbsPage() {
         </div>
       )}
 
-      <div className="flex min-h-0 flex-1 gap-4">
-        {/* 左列：汇总小组件 */}
-        <aside className="kh-card-scroll -ml-3 w-[308px] shrink-0 space-y-4 overflow-y-auto pb-4 pl-3 pr-0.5">
-          <HeroWidget tone="green" className="p-5">
-            <div className="text-[13px] font-semibold text-white/85">今日签到</div>
-            <div className="mt-2 flex items-end justify-between gap-3">
-              <BigNumber value={todayStats.done} unit={`/ ${todayStats.total}`} size={48} />
-              <div className="pb-1 text-[12.5px] text-white/80">
+      {/* 顶部汇总：一行三块，等高 */}
+      <section className="mb-4 grid shrink-0 grid-cols-12 gap-4">
+        <HeroWidget tone="green" className="col-span-5 flex items-center gap-5 !p-5">
+          <div className="min-w-0 flex-1">
+            <div className="text-[13px] font-semibold">今日签到</div>
+            <div className="mt-1.5 flex items-end justify-between gap-3">
+              <BigNumber value={todayStats.done} unit={`/ ${todayStats.total}`} size={44} />
+              <div className="pb-1 text-[12.5px] text-[#5B6B80]">
                 {todayStats.total === 0
                   ? "未勾选签到项"
                   : todayStats.done >= todayStats.total
@@ -408,79 +408,84 @@ export default function KuroBbsPage() {
               </div>
             </div>
             <Progress
-              className="mt-3"
+              className="mt-2.5"
               value={todayStats.total > 0 ? todayStats.done / todayStats.total : 0}
               color="#34C759"
               track="rgba(52,199,89,.16)"
             />
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <div className="rounded-[18px] bg-white/15 px-3.5 py-2.5">
-                <div className="text-[12px] text-white/75">待签</div>
-                <div className="kh-num mt-0.5 text-[20px] font-bold">{todayStats.pending}</div>
-              </div>
-              <div className="rounded-[18px] bg-white/15 px-3.5 py-2.5">
-                <div className="text-[12px] text-white/75">失败</div>
-                <div className="kh-num mt-0.5 text-[20px] font-bold">{todayStats.failed}</div>
+          </div>
+          <div className="grid w-[150px] shrink-0 grid-cols-1 gap-2">
+            <div className="flex items-center justify-between rounded-[16px] bg-white/[0.72] px-3.5 py-2">
+              <span className="text-[12px] text-[#5B6B80]">待签</span>
+              <span className="kh-num text-[18px] font-bold">{todayStats.pending}</span>
+            </div>
+            <div className="flex items-center justify-between rounded-[16px] bg-white/[0.72] px-3.5 py-2">
+              <span className="text-[12px] text-[#5B6B80]">失败</span>
+              <span className="kh-num text-[18px] font-bold">{todayStats.failed}</span>
+            </div>
+          </div>
+        </HeroWidget>
+
+        <Widget className="col-span-3 flex flex-col justify-center !p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="min-w-0">
+              <div className="text-[15px] font-semibold text-black">每日自动签到</div>
+              <div className="mt-0.5 truncate text-[12.5px] text-[#8E8E93]">
+                {state?.last_auto_run_date ? `上次运行 ${state.last_auto_run_date}` : "启动或跨日时自动签到"}
               </div>
             </div>
-          </HeroWidget>
+            <Toggle
+              label="每日自动签到"
+              checked={Boolean(state?.auto_signin_enabled)}
+              disabled={!state}
+              onChange={() => handleToggleGlobalAuto()}
+            />
+          </div>
+          <div className="mt-3 text-[12px] text-[#8E8E93]">角色数据仅在点「数据」时拉取</div>
+        </Widget>
 
-          <Widget className="p-5">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
-                <div className="text-[15px] font-semibold text-black">每日自动签到</div>
-                <div className="mt-0.5 truncate text-[12.5px] text-[#8E8E93]">
-                  {state?.last_auto_run_date ? `上次运行 ${state.last_auto_run_date}` : "启动或跨日时自动签到"}
-                </div>
-              </div>
-              <Toggle
-                label="每日自动签到"
-                checked={Boolean(state?.auto_signin_enabled)}
-                disabled={!state}
-                onChange={() => handleToggleGlobalAuto()}
-              />
-            </div>
-          </Widget>
-
-          {expired.length > 0 && (
-            <TintWidget tone="red" className="p-5">
-              <WidgetHeader label="登录过期" tone="red" right={`${expired.length} 个`} />
-              <div className="mt-2.5 space-y-2">
-                {expired.map((a) => (
-                  <div key={a.id} className="flex items-center gap-2.5 rounded-[18px] bg-white/70 px-3 py-2">
-                    <div className="min-w-0 flex-1">
-                      <div className="truncate text-[13px] font-semibold text-black">{accLabel(a)}</div>
-                      <div className="truncate text-[11.5px] text-[#8E8E93]">重新登录后恢复签到</div>
-                    </div>
-                    <PillButton
-                      size="sm"
-                      icon={<RotateCcw className="h-3 w-3" />}
-                      onClick={() => {
-                        setReloginAcc(a);
-                        setLoginOpen(true);
-                      }}
-                    >
-                      重登
-                    </PillButton>
+        {expired.length > 0 ? (
+          <TintWidget tone="red" className="col-span-4 flex min-h-0 flex-col !p-5">
+            <WidgetHeader label="登录过期" tone="red" right={`${expired.length} 个`} />
+            <div className="kh-card-scroll mt-2.5 max-h-[96px] space-y-2 overflow-y-auto">
+              {expired.map((a) => (
+                <div key={a.id} className="flex items-center gap-2.5 rounded-[16px] bg-white/70 px-3 py-2">
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[13px] font-semibold text-black">{accLabel(a)}</div>
+                    <div className="truncate text-[11.5px] text-[#8E8E93]">重新登录后恢复签到</div>
                   </div>
-                ))}
-              </div>
-            </TintWidget>
-          )}
+                  <PillButton
+                    size="sm"
+                    icon={<RotateCcw className="h-3 w-3" />}
+                    onClick={() => {
+                      setReloginAcc(a);
+                      setLoginOpen(true);
+                    }}
+                  >
+                    重登
+                  </PillButton>
+                </div>
+              ))}
+            </div>
+          </TintWidget>
+        ) : (
+          <TintWidget tone="green" className="col-span-4 flex flex-col justify-center !p-5">
+            <WidgetHeader label="登录状态" tone="green" />
+            <div className="mt-1.5 text-[20px] font-bold text-black">全部在线</div>
+            <div className="mt-0.5 text-[12.5px] text-[#8E8E93]">登录失效时每天提醒一次</div>
+          </TintWidget>
+        )}
+      </section>
 
-        </aside>
-
+      <div className="flex min-h-0 flex-1 gap-4">
         {/* 右侧：账号卡片 */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <div className="mb-3 flex shrink-0 items-center justify-between gap-3 text-[12.5px] text-[#8E8E93]">
-            <span>角色数据仅在点「数据」时拉取</span>
-            {canReorder && (
-              <span className="inline-flex items-center gap-1">
-                <GripVertical className="h-3.5 w-3.5" />
-                长按卡片拖动排序
-              </span>
-            )}
-          </div>
+          {canReorder && (
+            <div className="mb-2 flex shrink-0 items-center justify-end gap-1 text-[12.5px] text-[#8E8E93]">
+              <GripVertical className="h-3.5 w-3.5" />
+              长按卡片拖动排序
+            </div>
+          )}
 
           <div
             ref={scrollRef}
@@ -504,7 +509,7 @@ export default function KuroBbsPage() {
                 />
               </Widget>
             ) : (
-              <div className="grid grid-cols-2 gap-4 pb-2">
+              <div className="grid grid-cols-2 gap-4 pb-2 xl:grid-cols-3">
                 {sortedAccounts.map((acc) => {
                   const isDraggingSlot = draggingKey === acc.id;
                   const isHolding = holdingKey === acc.id && !isDraggingSlot;
