@@ -298,15 +298,24 @@ export function Segmented<T extends string>({
 
 type BtnVariant = "primary" | "tinted" | "plain" | "danger" | "white";
 
+/** iOS 卡片式按钮：白底、细描边、黑字，图标带强调色 */
+const BTN_BASE = "border border-[#E3E8F0] bg-white text-[#1C1C1E] shadow-[0_1px_2px_rgba(15,31,56,0.04)] hover:bg-[#F7FAFE]";
 const BTN: Record<BtnVariant, string> = {
-  primary: "bg-[#007AFF] text-white hover:bg-[#0A6CE0]",
-  tinted: "bg-[#E9F2FF] text-[#007AFF] hover:bg-[#DCEBFF]",
-  plain: "bg-[#EEF4FC] text-[#1C1C1E] hover:bg-[#E2ECFA]",
-  danger: "bg-[#FFF0EE] text-[#D7372B] hover:bg-[#FFE3DF]",
-  white: "bg-white/80 text-[var(--hero-accent,#007AFF)] hover:bg-white",
+  primary: BTN_BASE,
+  tinted: BTN_BASE,
+  plain: BTN_BASE,
+  danger: "border border-[#F5D5D1] bg-white text-[#D7372B] shadow-[0_1px_2px_rgba(15,31,56,0.04)] hover:bg-[#FFF8F7]",
+  white: BTN_BASE,
+};
+const BTN_ICON: Record<BtnVariant, string> = {
+  primary: "text-[#007AFF]",
+  tinted: "text-[#007AFF]",
+  plain: "text-[#1C1C1E]",
+  danger: "text-[#D7372B]",
+  white: "text-[var(--hero-accent,#007AFF)]",
 };
 
-/** 胶囊按钮（无位移动画） */
+/** 按钮（无位移动画） */
 export function PillButton({
   variant = "primary",
   size = "md",
@@ -323,14 +332,14 @@ export function PillButton({
     <button
       type="button"
       className={cx(
-        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45",
-        size === "sm" ? "px-3.5 py-1.5 text-[12px]" : "px-5 py-2 text-[13px]",
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+        size === "sm" ? "rounded-[10px] px-3 py-1.5 text-[12px]" : "rounded-[12px] px-4 py-2 text-[13px]",
         BTN[variant],
         className
       )}
       {...rest}
     >
-      {icon}
+      {icon && <span className={cx("inline-flex shrink-0", BTN_ICON[variant])}>{icon}</span>}
       {children}
     </button>
   );
