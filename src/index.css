@@ -269,3 +269,83 @@ input[type="range"] {
 .kh-card-scroll::-webkit-scrollbar-thumb:hover {
   background: rgba(31, 116, 220, 0.45);
 }
+
+
+/* ============================================================
+ * 预览版 b1 · iOS 小组件设计
+ * 非首页（data-stage="page"）统一：#F2F4F8 画布、纯白 26px 圆角卡、无描边无模糊、
+ * 胶囊按钮、无悬浮位移。新组件见 src/components/ui/ios.tsx
+ * ============================================================ */
+.kh-num {
+  font-family: "Inter", "Segoe UI", "Microsoft YaHei UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.kh-widget {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 20px rgba(17, 24, 39, 0.035);
+}
+
+[data-stage="page"] .kh-glass-card,
+[data-stage="page"] .kh-glass-accent,
+[data-stage="page"] .kh-glass-dark,
+[data-stage="page"] .kh-launch-dock {
+  background: #ffffff;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: transparent;
+  border-radius: 26px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 20px rgba(17, 24, 39, 0.035);
+  transition: none;
+}
+
+[data-stage="page"] .kh-glass-card-hover:hover,
+[data-stage="page"] .kh-glass-accent:hover {
+  transform: none;
+  border-color: transparent;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 6px 20px rgba(17, 24, 39, 0.035);
+}
+
+[data-stage="page"] .kh-azure-btn,
+[data-stage="page"] .kh-pearl-cta {
+  background: #007aff;
+  border-color: transparent;
+  border-radius: 9999px;
+  box-shadow: none;
+  transition: background-color 0.15s ease;
+}
+
+[data-stage="page"] .kh-azure-btn::after,
+[data-stage="page"] .kh-pearl-cta::after {
+  display: none;
+}
+
+[data-stage="page"] .kh-azure-btn:hover,
+[data-stage="page"] .kh-pearl-cta:hover {
+  background: #0a6ce0;
+  transform: none;
+  filter: none;
+  box-shadow: none;
+}
+
+[data-stage="page"] .kh-azure-btn:active,
+[data-stage="page"] .kh-pearl-cta:active {
+  transform: none;
+}
+
+[data-stage="page"] .kh-light-pill {
+  background: #e4e6eb;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+[data-stage="page"] .kh-glow-bar {
+  background: #007aff;
+  box-shadow: none;
+}
+
+[data-stage="page"] .kh-subpage-scope .bg-white {
+  background-color: #ffffff;
+}

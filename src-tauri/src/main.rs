@@ -1,6 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod accounts;
+mod avatars;
 mod calendar;
 mod commands;
 mod config;
@@ -315,6 +316,7 @@ fn main() {
             commands::updater::check_github_update,
             commands::updater::download_and_apply_update,
             commands::updater::set_update_preview,
+            commands::avatars::get_role_avatars,
         ])
         .run(tauri::generate_context!())
         .expect("error while running KuroHub");

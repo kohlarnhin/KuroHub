@@ -1,0 +1,536 @@
+/**
+ * KuroHub iOS 小组件设计组件库（预览版 b1 起）
+ *
+ * 规则：
+ * - 画布 #F2F4F8，卡片纯白 26px 圆角、无描边、极淡阴影，不做悬浮位移/缩放
+ * - 重点卡用彩色渐变「主卡」（蓝 / 绿 / 紫 / 橙 / 红），其余用浅色底「色卡」
+ * - 标签 13px 灰；大数字粗体等宽数字；按钮全部为胶囊
+ * - 只有探索大厅保留立绘，其余页面不放立绘
+ */
+import React from "react";
+import { useRoleAvatars } from "../../hooks/useRoleAvatars";
+
+export type Tone = "blue" | "green" | "purple" | "orange" | "red" | "gold" | "gray";
+
+const HERO_BG: Record<Tone, string> = {
+  blue: "linear-gradient(160deg,#3B8BFF 0%,#1556D6 100%)",
+  green: "linear-gradient(160deg,#34C759 0%,#1F9D45 100%)",
+  purple: "linear-gradient(160deg,#5E5CE6 0%,#3634A3 100%)",
+  orange: "linear-gradient(160deg,#FFA53A 0%,#E07A00 100%)",
+  red: "linear-gradient(160deg,#FF5E57 0%,#D7372B 100%)",
+  gold: "linear-gradient(160deg,#F2C14E 0%,#C9902E 100%)",
+  gray: "linear-gradient(160deg,#8E8E93 0%,#5E5E63 100%)",
+};
+
+/** 色卡：浅底 + 同色系标题/数字 */
+export const TINT: Record<Tone, { bg: string; label: string; ink: string }> = {
+  blue: { bg: "#E9F2FF", label: "#007AFF", ink: "#0A3D91" },
+  green: { bg: "#E8F8EC", label: "#1F9D45", ink: "#0F5A28" },
+  purple: { bg: "#F3EBFF", label: "#8E44D9", ink: "#4B1F82" },
+  orange: { bg: "#FFF3E3", label: "#D97706", ink: "#7A4300" },
+  red: { bg: "#FFF0EE", label: "#D7372B", ink: "#7A1C14" },
+  gold: { bg: "#FFF5DC", label: "#B7791F", ink: "#7A4B00" },
+  gray: { bg: "#F2F2F7", label: "#8E8E93", ink: "#1C1C1E" },
+};
+
+/** 语义色（与系统一致） */
+export const IOS = {
+  blue: "#007AFF",
+  green: "#34C759",
+  orange: "#FF9500",
+  red: "#FF3B30",
+  purple: "#5856D6",
+  gray: "#8E8E93",
+  gray2: "#AEAEB2",
+  fill: "#F5F6F9",
+  separator: "#F0F0F3",
+  ink: "#000000",
+};
+
+function cx(...xs: Array<string | false | null | undefined>) {
+  return xs.filter(Boolean).join(" ");
+}
+
+/* ------------------------------------------------------------------ */
+/* 页面骨架                                                            */
+/* ------------------------------------------------------------------ */
+
+export function PageHeader({
+  sub,
+  title,
+  actions,
+  className,
+}: {
+  sub?: React.ReactNode;
+  title: React.ReactNode;
+  actions?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cx("flex items-end justify-between gap-4 pb-5 pt-2", className)}>
+      <div className="min-w-0">
+        {sub && <div className="truncate text-[13px] font-semibold text-[#8E8E93]">{sub}</div>}
+        <h1 className="mt-1 text-[32px] font-bold leading-tight tracking-tight text-black">{title}</h1>
+      </div>
+      {actions && <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 卡片                                                                */
+/* ------------------------------------------------------------------ */
+
+type DivProps = React.HTMLAttributes<HTMLDivElement>;
+
+/** 白色小组件卡 */
+export function Widget({ className, children, ...rest }: DivProps) {
+  return (
+    <div
+      className={cx("kh-widget rounded-[26px] bg-white p-6", className)}
+      {...rest}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** 彩色主卡（白字） */
+export function HeroWidget({
+  tone = "blue",
+  className,
+  style,
+  children,
+  ...rest
+}: DivProps & { tone?: Tone }) {
+  return (
+    <div
+      className={cx("kh-widget rounded-[26px] p-6 text-white", className)}
+      style={{ background: HERO_BG[tone], ...style }}
+      {...rest}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** 浅色色卡 */
+export function TintWidget({
+  tone = "blue",
+  className,
+  style,
+  children,
+  ...rest
+}: DivProps & { tone?: Tone }) {
+  return (
+    <div
+      className={cx("kh-widget rounded-[26px] p-6", className)}
+      style={{ background: TINT[tone].bg, ...style }}
+      {...rest}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** 卡内灰底小格 */
+export function Tile({ className, children, ...rest }: DivProps) {
+  return (
+    <div className={cx("rounded-[18px] bg-[#F5F6F9] p-3.5", className)} {...rest}>
+      {children}
+    </div>
+  );
+}
+
+/** 卡片标题行：左标签，右附加（链接/说明） */
+export function WidgetHeader({
+  label,
+  right,
+  tone,
+  onHero,
+  className,
+}: {
+  label: React.ReactNode;
+  right?: React.ReactNode;
+  tone?: Tone;
+  onHero?: boolean;
+  className?: string;
+}) {
+  const color = onHero ? "rgba(255,255,255,.85)" : tone ? TINT[tone].label : "#8E8E93";
+  return (
+    <div className={cx("flex items-center justify-between gap-3", className)}>
+      <span className="truncate text-[13px] font-semibold" style={{ color }}>
+        {label}
+      </span>
+      {right && <span className="shrink-0 text-[13px] font-semibold text-[#8E8E93]">{right}</span>}
+    </div>
+  );
+}
+
+/** 大数字 */
+export function BigNumber({
+  value,
+  unit,
+  size = 44,
+  color,
+  className,
+}: {
+  value: React.ReactNode;
+  unit?: React.ReactNode;
+  size?: number;
+  color?: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={cx("kh-num font-extrabold leading-none", className)}
+      style={{ fontSize: size, color }}
+    >
+      {value}
+      {unit !== undefined && unit !== null && (
+        <span className="ml-1 font-medium opacity-60" style={{ fontSize: Math.max(12, Math.round(size * 0.36)) }}>
+          {unit}
+        </span>
+      )}
+    </div>
+  );
+}
+
+/** 数据小格：标签 + 数字 + 说明 */
+export function Stat({
+  label,
+  value,
+  unit,
+  hint,
+  color,
+  size = 24,
+  className,
+}: {
+  label: React.ReactNode;
+  value: React.ReactNode;
+  unit?: React.ReactNode;
+  hint?: React.ReactNode;
+  color?: string;
+  size?: number;
+  className?: string;
+}) {
+  return (
+    <div className={className}>
+      <div className="truncate text-[12px] text-[#8E8E93]">{label}</div>
+      <BigNumber value={value} unit={unit} size={size} color={color} className="mt-1" />
+      {hint && <div className="mt-1 truncate text-[12px] text-[#8E8E93]">{hint}</div>}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 控件                                                                */
+/* ------------------------------------------------------------------ */
+
+export interface SegmentedOption<T extends string> {
+  value: T;
+  label: React.ReactNode;
+  disabled?: boolean;
+}
+
+/** 分段控件（灰底 + 白色选中块） */
+export function Segmented<T extends string>({
+  value,
+  options,
+  onChange,
+  size = "md",
+  className,
+}: {
+  value: T;
+  options: SegmentedOption<T>[];
+  onChange: (v: T) => void;
+  size?: "sm" | "md";
+  className?: string;
+}) {
+  return (
+    <div
+      role="tablist"
+      className={cx(
+        "inline-flex items-center rounded-full bg-[#E4E6EB] p-1 font-semibold",
+        size === "sm" ? "text-[12px]" : "text-[13px]",
+        className
+      )}
+    >
+      {options.map((o) => {
+        const on = o.value === value;
+        return (
+          <button
+            key={o.value}
+            type="button"
+            role="tab"
+            aria-selected={on}
+            disabled={o.disabled}
+            onClick={() => onChange(o.value)}
+            className={cx(
+              "whitespace-nowrap rounded-full transition-colors disabled:opacity-40",
+              size === "sm" ? "px-3 py-1" : "px-4 py-1.5",
+              on ? "bg-white text-black shadow-[0_1px_3px_rgba(0,0,0,0.08)]" : "text-[#6B6B70] hover:text-black"
+            )}
+          >
+            {o.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+type BtnVariant = "primary" | "tinted" | "plain" | "danger" | "white";
+
+const BTN: Record<BtnVariant, string> = {
+  primary: "bg-[#007AFF] text-white hover:bg-[#0A6CE0]",
+  tinted: "bg-[#E9F2FF] text-[#007AFF] hover:bg-[#DCEBFF]",
+  plain: "bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E8E8ED]",
+  danger: "bg-[#FFF0EE] text-[#D7372B] hover:bg-[#FFE3DF]",
+  white: "bg-white/20 text-white hover:bg-white/30",
+};
+
+/** 胶囊按钮（无位移动画） */
+export function PillButton({
+  variant = "primary",
+  size = "md",
+  icon,
+  className,
+  children,
+  ...rest
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: BtnVariant;
+  size?: "sm" | "md";
+  icon?: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={cx(
+        "inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+        size === "sm" ? "px-3.5 py-1.5 text-[12px]" : "px-5 py-2 text-[13px]",
+        BTN[variant],
+        className
+      )}
+      {...rest}
+    >
+      {icon}
+      {children}
+    </button>
+  );
+}
+
+/** 开关 */
+export function Toggle({
+  checked,
+  onChange,
+  disabled,
+  label,
+}: {
+  checked: boolean;
+  onChange: (v: boolean) => void;
+  disabled?: boolean;
+  label?: string;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={() => onChange(!checked)}
+      className={cx(
+        "relative h-[30px] w-[50px] shrink-0 rounded-full transition-colors disabled:opacity-45",
+        checked ? "bg-[#34C759]" : "bg-[#E4E4E9]"
+      )}
+    >
+      <span
+        className={cx(
+          "absolute top-[2px] h-[26px] w-[26px] rounded-full bg-white shadow-[0_2px_4px_rgba(0,0,0,0.15)] transition-[left]",
+          checked ? "left-[22px]" : "left-[2px]"
+        )}
+      />
+    </button>
+  );
+}
+
+/** 小徽章 */
+export function Badge({
+  tone = "blue",
+  solid,
+  className,
+  children,
+}: {
+  tone?: Tone;
+  solid?: boolean;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  const t = TINT[tone];
+  const solidColor: Record<Tone, string> = {
+    blue: IOS.blue,
+    green: IOS.green,
+    purple: IOS.purple,
+    orange: IOS.orange,
+    red: IOS.red,
+    gold: "#C9902E",
+    gray: IOS.gray,
+  };
+  return (
+    <span
+      className={cx("inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold", className)}
+      style={solid ? { background: solidColor[tone], color: "#fff" } : { background: t.bg, color: t.label }}
+    >
+      {children}
+    </span>
+  );
+}
+
+/** 进度条 */
+export function Progress({
+  value,
+  color = IOS.blue,
+  track = "#E5E5EA",
+  height = 6,
+  className,
+}: {
+  value: number; // 0~1
+  color?: string;
+  track?: string;
+  height?: number;
+  className?: string;
+}) {
+  const pct = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0)) * 100;
+  return (
+    <div className={cx("overflow-hidden rounded-full", className)} style={{ background: track, height }}>
+      <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
+    </div>
+  );
+}
+
+/** 列表行（卡内） */
+export function ListRow({
+  leading,
+  title,
+  subtitle,
+  trailing,
+  onClick,
+  className,
+}: {
+  leading?: React.ReactNode;
+  title: React.ReactNode;
+  subtitle?: React.ReactNode;
+  trailing?: React.ReactNode;
+  onClick?: () => void;
+  className?: string;
+}) {
+  const Comp: any = onClick ? "button" : "div";
+  return (
+    <Comp
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      className={cx(
+        "flex w-full items-center gap-3.5 border-b border-[#F0F0F3] py-3 text-left last:border-0",
+        onClick && "transition-colors hover:bg-[#FAFAFC]",
+        className
+      )}
+    >
+      {leading}
+      <div className="min-w-0 flex-1">
+        <div className="truncate text-[15px] font-semibold text-black">{title}</div>
+        {subtitle && <div className="truncate text-[12px] text-[#8E8E93]">{subtitle}</div>}
+      </div>
+      {trailing && <div className="shrink-0">{trailing}</div>}
+    </Comp>
+  );
+}
+
+/** 空状态 */
+export function EmptyState({
+  title,
+  hint,
+  action,
+  className,
+}: {
+  title: React.ReactNode;
+  hint?: React.ReactNode;
+  action?: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cx("flex flex-col items-center justify-center py-10 text-center", className)}>
+      <div className="text-[15px] font-semibold text-[#3A3A3C]">{title}</div>
+      {hint && <div className="mt-1 text-[13px] text-[#8E8E93]">{hint}</div>}
+      {action && <div className="mt-4">{action}</div>}
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* 头像                                                                */
+/* ------------------------------------------------------------------ */
+
+const FALLBACK_BG = ["#FF9500", "#5856D6", "#34C759", "#FF2D55", "#007AFF", "#AF52DE", "#5AC8FA"];
+
+function hashName(s: string) {
+  let h = 0;
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  return h;
+}
+
+/**
+ * 角色/武器头像：优先按 resourceId，其次按名称；取不到时显示首字圆形
+ * ring 传颜色则加一圈描边（例如出金结果色）
+ */
+export function RoleAvatar({
+  id,
+  name,
+  size = 48,
+  ring,
+  rounded = "full",
+  className,
+}: {
+  id?: number | string | null;
+  name?: string | null;
+  size?: number;
+  ring?: string;
+  rounded?: "full" | "xl";
+  className?: string;
+}) {
+  const { resolve } = useRoleAvatars();
+  const url = resolve(id, name);
+  const [broken, setBroken] = React.useState(false);
+  React.useEffect(() => setBroken(false), [url]);
+  const label = (name || "?").trim();
+  const radius = rounded === "full" ? "9999px" : `${Math.round(size * 0.28)}px`;
+  const style: React.CSSProperties = {
+    width: size,
+    height: size,
+    borderRadius: radius,
+    boxShadow: ring ? `0 0 0 3px #fff, 0 0 0 5px ${ring}` : undefined,
+  };
+  if (url && !broken) {
+    return (
+      <img
+        src={url}
+        alt={label}
+        title={label}
+        loading="lazy"
+        draggable={false}
+        onError={() => setBroken(true)}
+        className={cx("shrink-0 bg-[#E9EEF5] object-cover", className)}
+        style={style}
+      />
+    );
+  }
+  return (
+    <span
+      title={label}
+      className={cx("inline-flex shrink-0 items-center justify-center font-bold text-white", className)}
+      style={{ ...style, background: FALLBACK_BG[hashName(label) % FALLBACK_BG.length], fontSize: Math.round(size * 0.4) }}
+    >
+      {label.slice(0, 1)}
+    </span>
+  );
+}

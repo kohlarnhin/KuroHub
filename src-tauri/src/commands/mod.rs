@@ -1,4 +1,5 @@
 pub mod accounts;
+pub mod avatars;
 pub mod calendar;
 pub mod gacha;
 pub mod kurobbs;

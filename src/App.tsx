@@ -277,12 +277,15 @@ export default function App() {
   return (
     <div
       data-game={game}
-      className="relative flex h-screen w-screen flex-col overflow-hidden bg-[#F3F8FE] text-[#0F1F38] select-none"
+      data-stage={isHomeStage ? "home" : "page"}
+      className={`relative flex h-screen w-screen flex-col overflow-hidden text-[#0F1F38] select-none ${
+        isHomeStage ? "bg-[#F3F8FE]" : "bg-[#F2F4F8]"
+      }`}
     >
-      <ShorekeeperStage
-        prominent={isHomeStage}
-        dynamicPosterUrl={dynamicPosterUrl}
-      />
+      {/* 立绘与氛围背景只在探索大厅出现，其余页面为纯净 iOS 小组件画布 */}
+      {isHomeStage && (
+        <ShorekeeperStage prominent dynamicPosterUrl={dynamicPosterUrl} />
+      )}
 
       <TopNavBar
         game={game}
