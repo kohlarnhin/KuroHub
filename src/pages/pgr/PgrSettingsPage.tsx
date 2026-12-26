@@ -104,7 +104,7 @@ export default function PgrSettingsPage({
               onChangeDraft({ ...draft, custom_proxy: e.target.value })
             }
             placeholder="不填则跟随系统代理"
-            className="kh-num mt-3 w-full rounded-[14px] bg-[#F5F6F9] px-3.5 py-2.5 text-[13px] text-black outline-none ring-1 ring-transparent placeholder:text-[#AEAEB2] focus:ring-[#007AFF] select-text"
+            className="kh-num mt-3 w-full rounded-[14px] bg-[#F3F7FD] px-3.5 py-2.5 text-[13px] text-black outline-none ring-1 ring-transparent placeholder:text-[#AEAEB2] focus:ring-[#007AFF] select-text"
           />
           <div className="mt-3 flex justify-end">
             <PillButton
@@ -123,7 +123,7 @@ export default function PgrSettingsPage({
         </Widget>
 
         <Widget className="py-3">
-          <div className="flex items-center justify-between gap-4 border-b border-[#F0F0F3] py-3">
+          <div className="flex items-center justify-between gap-4 border-b border-[#EDF2F9] py-3">
             <div className="min-w-0">
               <div className="text-[15px] font-semibold text-black">开机自启</div>
               <div className="text-[12px] text-[#8E8E93]">随 Windows 启动，静默驻留托盘</div>

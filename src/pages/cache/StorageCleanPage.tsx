@@ -118,7 +118,7 @@ export default function StorageCleanPage({
           {caches.length === 0 ? (
             <EmptyState title="暂无缓存目录" hint="点「重新扫描」检查" />
           ) : (
-            <div className="divide-y divide-[#F0F0F3]">
+            <div className="divide-y divide-[#EDF2F9]">
               {caches.map((item) => {
                 const has = item.exists && item.size_bytes > 0;
                 return (

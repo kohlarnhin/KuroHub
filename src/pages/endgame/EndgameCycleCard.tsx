@@ -117,7 +117,7 @@ export default function EndgameCycleCard({
       </div>
 
       {isCalibOpen && (
-        <div className="mt-2.5 flex items-center gap-2 rounded-[18px] bg-[#F5F6F9] p-2.5">
+        <div className="mt-2.5 flex items-center gap-2 rounded-[18px] bg-[#F3F7FD] p-2.5">
           <input
             type="date"
             value={calibDate}
@@ -142,7 +142,7 @@ export default function EndgameCycleCard({
               type="button"
               onClick={() => onToggleDone(c.cycle_key, acc.key)}
               className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold transition-colors ${
-                checked ? "bg-[#E8F8EC] text-[#1F9D45]" : "bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E8E8ED]"
+                checked ? "bg-[#E8F8EC] text-[#1F9D45]" : "bg-[#EEF4FC] text-[#1C1C1E] hover:bg-[#E2ECFA]"
               }`}
             >
               <span

@@ -50,7 +50,7 @@ export default function LogsDrawer({ open, logs, onClose }: LogsDrawerProps) {
               type="button"
               onClick={onClose}
               aria-label="关闭"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F2F2F7] text-[#6B6B70] transition-colors hover:bg-[#E8E8ED]"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EEF4FC] text-[#6B6B70] transition-colors hover:bg-[#E2ECFA]"
             >
               <X className="h-4 w-4" />
             </button>
@@ -68,7 +68,7 @@ export default function LogsDrawer({ open, logs, onClose }: LogsDrawerProps) {
                 return (
                   <div
                     key={i}
-                    className="flex items-start gap-2.5 rounded-[14px] bg-[#F5F6F9] px-3.5 py-2.5 select-text"
+                    className="flex items-start gap-2.5 rounded-[14px] bg-[#F3F7FD] px-3.5 py-2.5 select-text"
                   >
                     <span
                       className="mt-[1px] shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold"

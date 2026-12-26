@@ -292,7 +292,7 @@ export default function PgrEndgamePage() {
                     )}
                   </div>
 
-                  <div className="mt-5 border-t border-[#F0F0F3] pt-4">
+                  <div className="mt-5 border-t border-[#EDF2F9] pt-4">
                     <div className="text-[13px] text-[#8E8E93]">本期已完成（下期重置）</div>
                     <div className="mt-2.5 flex flex-wrap gap-2">
                       {checklistAccounts.map((acc) => {
@@ -305,7 +305,7 @@ export default function PgrEndgamePage() {
                             className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12px] font-semibold transition-colors ${
                               checked
                                 ? "bg-[#E8F8EC] text-[#1F9D45]"
-                                : "bg-[#F2F2F7] text-[#3A3A3C] hover:bg-[#E9F2FF] hover:text-[#007AFF]"
+                                : "bg-[#EEF4FC] text-[#3A3A3C] hover:bg-[#E9F2FF] hover:text-[#007AFF]"
                             }`}
                           >
                             <span

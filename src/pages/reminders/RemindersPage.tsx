@@ -137,7 +137,7 @@ function TimelineRuleCard({
                 ? IOS.blue
                 : state === "scheduled"
                   ? "#AEAEB2"
-                  : "#D1D1D6";
+                  : "#C9D6E8";
 
           const badge =
             state === "fired" ? (
@@ -382,7 +382,7 @@ export default function RemindersPage() {
               <span key={r.label} className="inline-flex items-center gap-1.5">
                 <span
                   className="h-2 w-2 rounded-full"
-                  style={{ background: r.on ? IOS.green : "#D1D1D6" }}
+                  style={{ background: r.on ? IOS.green : "#C9D6E8" }}
                 />
                 {r.label}
               </span>
@@ -471,7 +471,7 @@ export default function RemindersPage() {
                           ? { background: IOS.blue, color: "#fff" }
                           : isFired
                             ? { background: "#E8F8EC", color: "#1F9D45" }
-                            : { background: "#E5E5EA", color: "#8E8E93" }
+                            : { background: "#E3ECF8", color: "#8E8E93" }
                       }
                     >
                       {slot.time_label}

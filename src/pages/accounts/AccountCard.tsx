@@ -78,7 +78,7 @@ function IconBtn({
       type="button"
       onClick={onClick}
       title={title}
-      className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F2F2F7] text-[#8E8E93] transition-colors hover:bg-[#E8E8ED] hover:text-black"
+      className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EEF4FC] text-[#8E8E93] transition-colors hover:bg-[#E2ECFA] hover:text-black"
     >
       {children}
     </button>

@@ -43,13 +43,13 @@ export default function GachaOverviewGrid({ analysis, histogramData: h }: GachaO
           </div>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <div className="rounded-[18px] bg-[#F5F6F9] px-3 py-2.5">
+          <div className="rounded-[18px] bg-[#F3F7FD] px-3 py-2.5">
             <div className="text-[12px] text-[#8E8E93]">平均出金</div>
             <div className="kh-num mt-0.5 text-[18px] font-bold leading-tight">
               {analysis.overall_avg_pity > 0 ? analysis.overall_avg_pity.toFixed(1) : "--"}
             </div>
           </div>
-          <div className="rounded-[18px] bg-[#F5F6F9] px-3 py-2.5">
+          <div className="rounded-[18px] bg-[#F3F7FD] px-3 py-2.5">
             <div className="text-[12px] text-[#8E8E93]">四星</div>
             <div className="kh-num mt-0.5 text-[18px] font-bold leading-tight">
               {analysis.total_four_stars}
@@ -123,7 +123,7 @@ export default function GachaOverviewGrid({ analysis, histogramData: h }: GachaO
                       style={{ height: `${pct}%`, background: barColor(b.lo, b.hi, isPeak) }}
                     />
                   ) : (
-                    <div className="h-[4px] w-full rounded-full bg-[#EDEEF2]" />
+                    <div className="h-[4px] w-full rounded-full bg-[#E6EEF9]" />
                   )}
                 </div>
               );
@@ -141,7 +141,7 @@ export default function GachaOverviewGrid({ analysis, histogramData: h }: GachaO
             { k: "最非", v: h.maxPity > 0 ? h.maxPity : "--", c: h.maxPity > 0 ? pityInk(h.maxPity) : "#000" },
             { k: "集中", v: h.peakRange ?? "--", c: IOS.blue },
           ].map((s) => (
-            <div key={s.k} className="min-w-0 rounded-[14px] bg-[#F5F6F9] px-2.5 py-2">
+            <div key={s.k} className="min-w-0 rounded-[14px] bg-[#F3F7FD] px-2.5 py-2">
               <div className="text-[11px] text-[#8E8E93]">{s.k}</div>
               <div className="kh-num truncate text-[15px] font-bold leading-tight" style={{ color: s.c }}>
                 {s.v}

@@ -209,7 +209,7 @@ export default function PgrAccountsPage({
           </div>
           {canReorder && !isEditing && (
             <span
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F2F2F7] text-[#AEAEB2]"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#EEF4FC] text-[#AEAEB2]"
               title="长按卡片拖动排序"
             >
               <GripVertical className="h-3.5 w-3.5" />

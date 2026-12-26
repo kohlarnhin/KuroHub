@@ -26,7 +26,7 @@ type Rarity = "0" | "5" | "4" | "3";
 const RARITY_COLOR: Record<number, { bg: string; ink: string }> = {
   5: { bg: "#FFF5DC", ink: "#B7791F" },
   4: { bg: "#F3EBFF", ink: "#8E44D9" },
-  3: { bg: "#F2F2F7", ink: "#8E8E93" },
+  3: { bg: "#EEF4FC", ink: "#8E8E93" },
 };
 
 /** 出金记录：五星头像格子 / 全部记录表 */
@@ -88,13 +88,13 @@ export default function GachaRecordsCard({ currentPool }: GachaRecordsCardProps)
           />
         ) : (
           <div className="kh-card-scroll mt-4 min-h-0 flex-1 overflow-y-auto pr-1">
-            <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-3 2xl:grid-cols-4">
+            <div className="grid grid-cols-2 gap-2.5 xl:grid-cols-3">
               {currentPool.five_stars.map((s, idx) => {
                 const m = outcomeMeta(s.outcome, currentPool.has_5050);
                 return (
                   <div
                     key={`${s.name}-${s.time}-${idx}`}
-                    className="flex min-w-0 items-center gap-3 rounded-[18px] bg-[#F5F6F9] py-3 pl-3.5 pr-3"
+                    className="flex min-w-0 items-center gap-3 rounded-[18px] bg-[#F3F7FD] py-3 pl-3.5 pr-3"
                   >
                     <RoleAvatar id={s.resource_id} name={s.name} size={44} ring={m.ring} className="m-[5px]" />
                     <div className="min-w-0 flex-1">
@@ -143,7 +143,7 @@ export default function GachaRecordsCard({ currentPool }: GachaRecordsCardProps)
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="搜索角色或武器"
-                className="w-52 select-text rounded-full bg-[#F2F2F7] py-1.5 pl-8 pr-3 text-[13px] text-black outline-none placeholder:text-[#8E8E93] focus:bg-[#E9F2FF]"
+                className="w-52 select-text rounded-full bg-[#EEF4FC] py-1.5 pl-8 pr-3 text-[13px] text-black outline-none placeholder:text-[#8E8E93] focus:bg-[#E9F2FF]"
               />
             </div>
           </div>
@@ -165,7 +165,7 @@ export default function GachaRecordsCard({ currentPool }: GachaRecordsCardProps)
                   {pagedRecords.map((r, idx) => {
                     const rc = RARITY_COLOR[r.quality_level] ?? RARITY_COLOR[3];
                     return (
-                      <tr key={`${r.time}_${r.resource_id}_${idx}`} className="border-t border-[#F0F0F3]">
+                      <tr key={`${r.time}_${r.resource_id}_${idx}`} className="border-t border-[#EDF2F9]">
                         <td className="py-2 pr-3">
                           <div className="flex min-w-0 items-center gap-2.5">
                             <RoleAvatar id={r.resource_id} name={r.name} size={28} />

@@ -96,7 +96,7 @@ function MetricTile({
           className="mt-2"
           value={pct / 100}
           height={5}
-          track={accent ? "rgba(0,122,255,.15)" : "#E5E5EA"}
+          track={accent ? "rgba(0,122,255,.15)" : "#E3ECF8"}
         />
       )}
     </div>
@@ -215,7 +215,7 @@ export default function KuroBbsRoleDetailModal({
               type="button"
               onClick={onClose}
               aria-label="关闭"
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F2F2F7] text-[#8E8E93] transition-colors hover:bg-[#E8E8ED] hover:text-black"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EEF4FC] text-[#8E8E93] transition-colors hover:bg-[#E2ECFA] hover:text-black"
             >
               <X className="h-4 w-4" />
             </button>
@@ -299,7 +299,7 @@ export default function KuroBbsRoleDetailModal({
                                 Number(e.target.value)
                               )
                             }
-                            className="rounded-full bg-[#F2F2F7] px-3 py-1.5 text-[12px] font-semibold text-black outline-none focus:ring-2 focus:ring-[#007AFF]/30"
+                            className="rounded-full bg-[#EEF4FC] px-3 py-1.5 text-[12px] font-semibold text-black outline-none focus:ring-2 focus:ring-[#007AFF]/30"
                           >
                             {currentPeriodOptions.map((opt) => (
                               <option key={opt.index} value={opt.index}>

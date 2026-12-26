@@ -73,7 +73,7 @@ export default function LogsPage({ logs }: LogsPageProps) {
       <Widget className="flex min-h-0 flex-1 flex-col !p-5">
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
           <Segmented value={level} options={options} onChange={setLevel} />
-          <label className="flex h-9 w-[260px] items-center gap-2 rounded-full bg-[#F5F6F9] px-3.5 ring-[#007AFF]/40 focus-within:ring-2">
+          <label className="flex h-9 w-[260px] items-center gap-2 rounded-full bg-[#F3F7FD] px-3.5 ring-[#007AFF]/40 focus-within:ring-2">
             <Search className="h-3.5 w-3.5 shrink-0 text-[#8E8E93]" />
             <input
               value={keyword}
@@ -98,7 +98,7 @@ export default function LogsPage({ logs }: LogsPageProps) {
               return (
                 <div
                   key={`${l.time}-${idx}`}
-                  className="flex items-start gap-3 rounded-[14px] bg-[#F5F6F9] px-3.5 py-2.5 select-text"
+                  className="flex items-start gap-3 rounded-[14px] bg-[#F3F7FD] px-3.5 py-2.5 select-text"
                 >
                   <span
                     className="mt-[1px] shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold"

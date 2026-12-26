@@ -308,7 +308,7 @@ export default function KuroBbsAccountCard({
               setRemarkDraft(account.remark || "");
               setEditingRemark((v) => !v);
             }}
-            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F2F2F7] text-[#8E8E93] transition-colors hover:bg-[#E8E8ED] hover:text-black"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EEF4FC] text-[#8E8E93] transition-colors hover:bg-[#E2ECFA] hover:text-black"
             title="修改备注"
           >
             <Pencil className="h-3.5 w-3.5" />
@@ -329,7 +329,7 @@ export default function KuroBbsAccountCard({
             <button
               type="button"
               onClick={() => setConfirmDelete(true)}
-              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F2F2F7] text-[#8E8E93] transition-colors hover:bg-[#FFF0EE] hover:text-[#FF3B30]"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#EEF4FC] text-[#8E8E93] transition-colors hover:bg-[#FFF0EE] hover:text-[#FF3B30]"
               title="移除此库街区账号"
             >
               <Trash2 className="h-3.5 w-3.5" />

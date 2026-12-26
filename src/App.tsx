@@ -279,7 +279,7 @@ export default function App() {
       data-game={game}
       data-stage={isHomeStage ? "home" : "page"}
       className={`relative flex h-screen w-screen flex-col overflow-hidden text-[#0F1F38] select-none ${
-        isHomeStage ? "bg-[#F3F8FE]" : "bg-[#F2F4F8]"
+        isHomeStage ? "bg-[#F3F8FE]" : "bg-[#EEF3FA]"
       }`}
     >
       {/* 立绘与氛围背景只在探索大厅出现，其余页面为纯净 iOS 小组件画布 */}
@@ -396,7 +396,7 @@ export default function App() {
             {isWuwaSettingsGroup && (
               <div className="kh-subpage-scope mx-auto w-full max-w-[1320px] space-y-4 pb-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <div className="inline-flex items-center rounded-full bg-[#E4E6EB] p-1 text-[13px]">
+                  <div className="inline-flex items-center rounded-full bg-[#E3ECF8] p-1 text-[13px]">
                     <button
                       type="button"
                       onClick={() => handleSelectWuwaNav("paths")}

@@ -70,7 +70,7 @@ export default function EventListCard({ events, nowUnix, onSelectEvent }: EventL
                 key={ev.id}
                 type={clickable ? "button" : undefined}
                 onClick={clickable ? () => onSelectEvent(ev) : undefined}
-                className={`relative flex w-full items-center gap-3.5 overflow-hidden rounded-[18px] bg-[#F5F6F9] px-3 py-3 text-left ${
+                className={`relative flex w-full items-center gap-3.5 overflow-hidden rounded-[18px] bg-[#F3F7FD] px-3 py-3 text-left ${
                   clickable ? "transition-colors hover:bg-[#EEF0F4]" : ""
                 } ${ended ? "opacity-50" : ""}`}
               >

@@ -2,7 +2,7 @@
  * KuroHub iOS 小组件设计组件库（预览版 b1 起）
  *
  * 规则：
- * - 画布 #F2F4F8，卡片纯白 26px 圆角、无描边、极淡阴影，不做悬浮位移/缩放
+ * - 画布 #EEF3FA，卡片纯白 26px 圆角、无描边、极淡阴影，不做悬浮位移/缩放
  * - 重点卡用彩色渐变「主卡」（蓝 / 绿 / 紫 / 橙 / 红），其余用浅色底「色卡」
  * - 标签 13px 灰；大数字粗体等宽数字；按钮全部为胶囊
  * - 只有探索大厅保留立绘，其余页面不放立绘
@@ -45,7 +45,7 @@ export const TINT: Record<Tone, { bg: string; label: string; ink: string }> = {
   orange: { bg: "#FFF3E3", label: "#D97706", ink: "#7A4300" },
   red: { bg: "#FFF0EE", label: "#D7372B", ink: "#7A1C14" },
   gold: { bg: "#FFF5DC", label: "#B7791F", ink: "#7A4B00" },
-  gray: { bg: "#F2F2F7", label: "#8E8E93", ink: "#1C1C1E" },
+  gray: { bg: "#EEF4FC", label: "#8E8E93", ink: "#1C1C1E" },
 };
 
 /** 语义色（与系统一致） */
@@ -57,8 +57,8 @@ export const IOS = {
   purple: "#5856D6",
   gray: "#8E8E93",
   gray2: "#AEAEB2",
-  fill: "#F5F6F9",
-  separator: "#F0F0F3",
+  fill: "#F3F7FD",
+  separator: "#EDF2F9",
   ink: "#000000",
 };
 
@@ -152,7 +152,7 @@ export function TintWidget({
 /** 卡内灰底小格 */
 export function Tile({ className, children, ...rest }: DivProps) {
   return (
-    <div className={cx("rounded-[18px] bg-[#F5F6F9] p-3.5", className)} {...rest}>
+    <div className={cx("rounded-[18px] bg-[#F3F7FD] p-3.5", className)} {...rest}>
       {children}
     </div>
   );
@@ -267,7 +267,7 @@ export function Segmented<T extends string>({
     <div
       role="tablist"
       className={cx(
-        "inline-flex items-center rounded-full bg-[#E4E6EB] p-1 font-semibold",
+        "inline-flex items-center rounded-full bg-[#E3ECF8] p-1 font-semibold",
         size === "sm" ? "text-[12px]" : "text-[13px]",
         className
       )}
@@ -301,7 +301,7 @@ type BtnVariant = "primary" | "tinted" | "plain" | "danger" | "white";
 const BTN: Record<BtnVariant, string> = {
   primary: "bg-[#007AFF] text-white hover:bg-[#0A6CE0]",
   tinted: "bg-[#E9F2FF] text-[#007AFF] hover:bg-[#DCEBFF]",
-  plain: "bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E8E8ED]",
+  plain: "bg-[#EEF4FC] text-[#1C1C1E] hover:bg-[#E2ECFA]",
   danger: "bg-[#FFF0EE] text-[#D7372B] hover:bg-[#FFE3DF]",
   white: "bg-white/80 text-[var(--hero-accent,#007AFF)] hover:bg-white",
 };
@@ -407,7 +407,7 @@ export function Badge({
 export function Progress({
   value,
   color = IOS.blue,
-  track = "#E5E5EA",
+  track = "#E3ECF8",
   height = 6,
   className,
 }: {
@@ -447,8 +447,8 @@ export function ListRow({
       type={onClick ? "button" : undefined}
       onClick={onClick}
       className={cx(
-        "flex w-full items-center gap-3.5 border-b border-[#F0F0F3] py-3 text-left last:border-0",
-        onClick && "transition-colors hover:bg-[#FAFAFC]",
+        "flex w-full items-center gap-3.5 border-b border-[#EDF2F9] py-3 text-left last:border-0",
+        onClick && "transition-colors hover:bg-[#F6F9FE]",
         className
       )}
     >

@@ -255,7 +255,7 @@ export default function VersionResourcesModal({
     : [];
 
   return (
-    <IosSheet onClose={onClose} className="h-[86vh] w-full max-w-[960px] !bg-[#F2F4F8]">
+    <IosSheet onClose={onClose} className="h-[86vh] w-full max-w-[960px] !bg-[#F5F8FD]">
       {/* 顶部 */}
       <div className="shrink-0 bg-white px-6 pb-4 pt-5">
         <div className="flex items-start justify-between gap-4">
@@ -295,33 +295,41 @@ export default function VersionResourcesModal({
 
         <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2.5">
-            {versions.length > 1 && viewTab === "detail" ? (
-              <select
-                value={activeVersion?.version_code ?? ""}
-                onChange={(e) => setSelectedVerCode(e.target.value)}
-                className="kh-num max-w-[440px] truncate rounded-full bg-[#F2F2F7] px-4 py-1.5 text-[13px] font-semibold text-black outline-none focus:ring-2 focus:ring-[#007AFF]/30"
-                title="切换查看 1.0 至最新版本"
-              >
-                {versions.map((v) => {
-                  const t = versionDisplayTitle(v, currentVersionCode, currentVersionName);
-                  const isLive = Boolean(currentVersionCode) && v.version_code === currentVersionCode;
-                  return (
-                    <option key={v.version_code} value={v.version_code}>
-                      v{v.version_code}
-                      {isLive ? " [当前]" : ""}
-                      {v.is_wip ? " (更新中)" : ""}
-                      {t ? ` · ${t}` : ""}（{v.total_days}天）
-                    </option>
-                  );
-                })}
-              </select>
-            ) : null}
             <span className="truncate text-[12px] text-[#8E8E93]">
               {viewTab === "detail" ? "整版本全勤可得总量（含未开启与已结束活动）" : "点击某个版本查看明细"}
             </span>
           </div>
           {permanentToggle}
         </div>
+
+        {versions.length > 1 && viewTab === "detail" && (
+          <div className="kh-card-scroll -mx-6 mt-3 flex gap-2 overflow-x-auto px-6 pb-1">
+            {versions.map((v) => {
+              const isLive = Boolean(currentVersionCode) && v.version_code === currentVersionCode;
+              const sel = activeVersion?.version_code === v.version_code;
+              const t = versionDisplayTitle(v, currentVersionCode, currentVersionName);
+              return (
+                <button
+                  key={v.version_code}
+                  type="button"
+                  onClick={() => setSelectedVerCode(v.version_code)}
+                  title={`${t}（${v.total_days} 天）`}
+                  className={`kh-num inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-semibold transition-colors ${
+                    sel ? "bg-[#007AFF] text-white" : "bg-[#EEF4FC] text-[#3A4A60] hover:bg-[#E2ECFA]"
+                  }`}
+                >
+                  v{v.version_code}
+                  {isLive && (
+                    <span className={`rounded-full px-1.5 text-[10.5px] font-bold ${sel ? "bg-white/25" : "bg-[#007AFF] text-white"}`}>
+                      当前
+                    </span>
+                  )}
+                  {v.is_wip && !isLive && <span className={`text-[11px] ${sel ? "text-white/80" : "text-[#D97706]"}`}>更新中</span>}
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* 主体 */}
@@ -376,43 +384,37 @@ export default function VersionResourcesModal({
                 ] as const
               ).map((card) => {
                 const selected = tier === card.id;
+                const tc = TIER_COLORS[card.id];
                 return (
                   <button
                     key={card.id}
                     type="button"
                     onClick={() => setTier(card.id)}
-                    className={`flex min-w-0 flex-col rounded-[22px] p-4 text-left transition-colors ${
-                      selected ? "text-black" : "bg-white text-black hover:bg-[#FAFAFC]"
-                    }`}
-                    style={selected ? { background: "linear-gradient(155deg,#E2EDFF 0%,#F3F7FF 62%,#FFFFFF 100%)", boxShadow: "inset 0 0 0 2px #007AFF" } : undefined}
+                    className="flex min-w-0 flex-col rounded-[22px] bg-white p-4 text-left text-black transition-shadow"
+                    style={{ boxShadow: selected ? `inset 0 0 0 2px ${tc}` : "inset 0 0 0 1px #E6EEF9" }}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className={`truncate text-[13px] font-semibold ${selected ? "text-[#007AFF]" : "text-[#8E8E93]"}`}>
+                      <span className="truncate text-[13px] font-semibold" style={{ color: selected ? tc : "#8E8E93" }}>
                         {card.title}
                       </span>
                       <span
                         className="kh-num shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold"
-                        style={
-                          selected
-                            ? { background: "rgba(255,255,255,.8)", color: "#007AFF" }
-                            : { background: TINT.gray.bg, color: "#3A3A3C" }
-                        }
+                        style={{ background: "#EEF4FC", color: selected ? tc : "#3A4A60" }}
                       >
                         {card.badge}
                       </span>
                     </div>
                     <div className="mt-2 flex items-baseline gap-1.5">
-                      <span className="kh-num text-[34px] font-extrabold leading-none">
+                      <span className="kh-num text-[34px] font-extrabold leading-none" style={{ color: selected ? tc : "#0F1F38" }}>
                         {fmtPulls(card.totals.limited_char_pulls)}
                       </span>
-                      <span className={`text-[12px] font-semibold ${selected ? "text-[#5B6B80]" : "text-[#8E8E93]"}`}>
+                      <span className={`text-[12px] font-semibold text-[#8E8E93]`}>
                         限定角色抽
                       </span>
                     </div>
                     <div className="mt-3">
                       <RewardBadges
                         align="start"
-                        onHero={selected}
                         astrites={card.totals.astrites}
                         radiant={card.totals.radiant_tide}
                         forging={card.totals.forging_tide}
@@ -420,7 +422,7 @@ export default function VersionResourcesModal({
                       />
                     </div>
                     <div
-                      className={`kh-num mt-2.5 truncate text-[11.5px] ${selected ? "text-[#5B6B80]" : "text-[#8E8E93]"}`}
+                      className={`kh-num mt-2.5 truncate text-[11.5px] text-[#8E8E93]`}
                       title={card.subline}
                     >
                       {card.subline}
@@ -463,7 +465,7 @@ export default function VersionResourcesModal({
                         <b className="text-black">{activeTotals.lustrous_tide}</b> 常驻抽
                       </span>
                     </div>
-                    <div className="mt-3 flex h-2.5 w-full gap-[2px] overflow-hidden rounded-full bg-[#E5E5EA]">
+                    <div className="mt-3 flex h-2.5 w-full gap-[2px] overflow-hidden rounded-full bg-[#E3ECF8]">
                       {segments.map((seg) => (
                         <div
                           key={seg.key}
@@ -539,7 +541,7 @@ export default function VersionResourcesModal({
                   <button
                     type="button"
                     onClick={() => toggleCatCollapse(cat.key)}
-                    className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3.5 text-left transition-colors hover:bg-[#FAFAFC]"
+                    className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3.5 text-left transition-colors hover:bg-[#F6F9FE]"
                   >
                     <div className="flex items-center gap-2">
                       {collapsed ? (
@@ -568,7 +570,7 @@ export default function VersionResourcesModal({
                   {!collapsed && (
                     <div className="px-4 pb-2">
                       {cat.items.length === 0 ? (
-                        <div className="border-t border-[#F0F0F3] py-4 text-center text-[12.5px] text-[#8E8E93]">
+                        <div className="border-t border-[#EDF2F9] py-4 text-center text-[12.5px] text-[#8E8E93]">
                           本版本该分类暂无条目
                         </div>
                       ) : (
@@ -577,7 +579,7 @@ export default function VersionResourcesModal({
                           return (
                             <div
                               key={`${cat.key}-${idx}-${it.raw_name}`}
-                              className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F0F0F3] py-2.5"
+                              className="flex flex-wrap items-center justify-between gap-2 border-t border-[#EDF2F9] py-2.5"
                             >
                               <div className="min-w-0 flex-1 pr-2">
                                 <div className="truncate text-[13.5px] font-semibold text-black">{it.name}</div>
@@ -680,7 +682,7 @@ export default function VersionResourcesModal({
                       setSelectedVerCode(v.version_code);
                       setViewTab("detail");
                     }}
-                    className={`grid w-full grid-cols-[170px_1fr_76px_76px_84px_72px] items-center gap-2 border-t border-[#F0F0F3] px-4 py-2.5 text-left transition-colors hover:bg-[#FAFAFC] ${
+                    className={`grid w-full grid-cols-[170px_1fr_76px_76px_84px_72px] items-center gap-2 border-t border-[#EDF2F9] px-4 py-2.5 text-left transition-colors hover:bg-[#F6F9FE] ${
                       isSelected ? "bg-[#F2F7FF]" : ""
                     }`}
                   >
@@ -699,7 +701,7 @@ export default function VersionResourcesModal({
                     </div>
 
                     <div className="pr-2">
-                      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[#E5E5EA]">
+                      <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[#E3ECF8]">
                         <div
                           style={{ width: `${fW}%`, background: TIER_COLORS.f2p }}
                           className="h-full"

@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { Check, Coins, Image as ImageIcon, Loader2, RefreshCw, RotateCcw, SlidersHorizontal } from "lucide-react";
+import { Check, Image as ImageIcon, Loader2, RefreshCw, RotateCcw, SlidersHorizontal } from "lucide-react";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import NoticeBanner from "../../components/common/NoticeBanner";
 import {
@@ -373,9 +373,6 @@ export default function CalendarPage() {
         title="周期与活动"
         actions={
           <>
-            <PillButton variant="tinted" icon={<Coins className="h-3.5 w-3.5" />} onClick={() => setShowResources(true)}>
-              版本资源
-            </PillButton>
             {ver?.calendar_image_url && (
               <PillButton
                 variant="tinted"
@@ -415,7 +412,7 @@ export default function CalendarPage() {
               type="date"
               value={calibDate}
               onChange={(e) => setCalibDate(e.target.value)}
-              className="kh-num rounded-full bg-[#F5F6F9] px-4 py-1.5 text-[13px] text-black outline-none focus:ring-2 focus:ring-[#007AFF]/30"
+              className="kh-num rounded-full bg-[#F3F7FD] px-4 py-1.5 text-[13px] text-black outline-none focus:ring-2 focus:ring-[#007AFF]/30"
             />
             <PillButton size="sm" onClick={() => handleSaveCalibrate(calibratingId)}>
               保存
@@ -435,7 +432,11 @@ export default function CalendarPage() {
       ) : data ? (
         <>
           <section className="grid shrink-0 grid-cols-[minmax(300px,1.35fr)_repeat(4,minmax(0,1fr))] gap-3.5">
-            <VersionHeroCard version={data.snapshot.version} nowUnix={nowUnix} />
+            <VersionHeroCard
+              version={data.snapshot.version}
+              nowUnix={nowUnix}
+              onOpenResources={() => setShowResources(true)}
+            />
             {data.endgame_cycles.slice(0, 4).map((cycle) => (
               <CycleWidget
                 key={cycle.id}

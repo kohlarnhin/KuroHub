@@ -284,7 +284,7 @@ export default function KuroBbsLoginModal({
   };
 
   const fieldCls =
-    "mt-1.5 w-full rounded-[14px] bg-[#F5F6F9] px-4 py-2.5 text-[14px] text-black outline-none placeholder:text-[#AEAEB2] focus:ring-2 focus:ring-[#007AFF]/30 select-text";
+    "mt-1.5 w-full rounded-[14px] bg-[#F3F7FD] px-4 py-2.5 text-[14px] text-black outline-none placeholder:text-[#AEAEB2] focus:ring-2 focus:ring-[#007AFF]/30 select-text";
 
   return (
     <div
@@ -310,7 +310,7 @@ export default function KuroBbsLoginModal({
             type="button"
             onClick={onClose}
             aria-label="关闭"
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F2F2F7] text-[#8E8E93] transition-colors hover:bg-[#E8E8ED] hover:text-black"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#EEF4FC] text-[#8E8E93] transition-colors hover:bg-[#E2ECFA] hover:text-black"
           >
             <X className="h-4 w-4" />
           </button>

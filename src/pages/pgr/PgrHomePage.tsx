@@ -239,7 +239,7 @@ export default function PgrHomePage({
                     <button
                       type="button"
                       onClick={() => invoke("open_pgr_folder").catch(() => {})}
-                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#F2F2F7] text-[#8E8E93] transition-colors hover:text-[#007AFF]"
+                      className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#EEF4FC] text-[#8E8E93] transition-colors hover:text-[#007AFF]"
                       title="打开目录"
                     >
                       <FolderOpen className="h-3.5 w-3.5" />

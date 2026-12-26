@@ -68,7 +68,7 @@ export default function HelpGuidePage() {
         <section>
           <div className="mb-2 px-2 text-[13px] font-semibold text-[#8E8E93]">常见问题</div>
           <Widget className="!px-5 !py-1">
-            <div className="divide-y divide-[#F0F0F3]">
+            <div className="divide-y divide-[#EDF2F9]">
               {FAQ_ITEMS.map((faq) => (
                 <div key={faq.q} className="py-4">
                   <div className="text-[15px] font-semibold text-black">{faq.q}</div>

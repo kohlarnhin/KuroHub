@@ -135,7 +135,7 @@ export function AvatarStack({
   names,
   size = 26,
   max = 3,
-  border = "#F5F6F9",
+  border = "#F3F7FD",
 }: {
   names: string[];
   size?: number;
@@ -220,7 +220,7 @@ export function CloseButton({ onClick, onDark }: { onClick: () => void; onDark?:
       onClick={onClick}
       aria-label="关闭"
       className={`flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-full transition-colors ${
-        onDark ? "bg-white/90 text-black hover:bg-white" : "bg-[#F2F2F7] text-[#6B6B70] hover:bg-[#E8E8ED]"
+        onDark ? "bg-white/90 text-black hover:bg-white" : "bg-[#EEF4FC] text-[#6B6B70] hover:bg-[#E2ECFA]"
       }`}
     >
       <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round">

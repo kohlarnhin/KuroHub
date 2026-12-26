@@ -80,13 +80,10 @@ fn main() {
                     let mon_w = mon.size().width as f64 / scale;
                     let mon_h = mon.size().height as f64 / scale;
                     // 按显示器分辨率锁定一个最舒适的固定逻辑尺寸，不允许用户拉伸破坏单屏排版
-                    let (target_w, target_h) = if mon_w >= 1700.0 && mon_h >= 1000.0 {
-                        (1440.0_f64, 880.0_f64)
-                    } else {
-                        (1340.0_f64, 820.0_f64)
-                    };
+                    // 默认尽量大一些（抽卡左侧统计等无需滚动），小屏按比例缩小
+                    let (target_w, target_h) = (1600.0_f64, 1000.0_f64);
                     let final_w = target_w.min(mon_w * 0.90).max(1180.0);
-                    let final_h = target_h.min(mon_h * 0.88).max(740.0);
+                    let final_h = target_h.min(mon_h * 0.90).max(740.0);
                     let _ = win.set_resizable(true);
                     let _ = win.set_size(tauri::LogicalSize::new(final_w, final_h));
                     let _ = win.set_resizable(false);

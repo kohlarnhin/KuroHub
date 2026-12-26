@@ -42,7 +42,7 @@ function Group({
     <section>
       <div className="mb-2 px-2 text-[13px] font-semibold text-[#8E8E93]">{title}</div>
       <Widget className="!px-5 !py-1">
-        <div className="divide-y divide-[#F0F0F3]">{children}</div>
+        <div className="divide-y divide-[#EDF2F9]">{children}</div>
       </Widget>
       {footer && <div className="mt-2 px-2 text-[12px] text-[#8E8E93]">{footer}</div>}
     </section>
@@ -392,7 +392,7 @@ export default function UpdateCheckerCard({
             onChange={(e) => setMirrorPrefix(e.target.value)}
             disabled={updating}
             placeholder="例如 https://gh-proxy.com/"
-            className="h-9 w-full rounded-[12px] bg-[#F5F6F9] px-3.5 font-mono text-[12.5px] text-black outline-none ring-[#007AFF]/40 placeholder:font-sans placeholder:text-[#AEAEB2] focus:ring-2 disabled:opacity-50 select-text"
+            className="h-9 w-full rounded-[12px] bg-[#F3F7FD] px-3.5 font-mono text-[12.5px] text-black outline-none ring-[#007AFF]/40 placeholder:font-sans placeholder:text-[#AEAEB2] focus:ring-2 disabled:opacity-50 select-text"
           />
         </Row>
 

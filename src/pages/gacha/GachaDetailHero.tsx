@@ -48,7 +48,7 @@ function MenuItem({
       disabled={disabled}
       onClick={onClick}
       className={`flex w-full items-center gap-2.5 rounded-[12px] px-3 py-2.5 text-left text-[14px] font-medium transition-colors disabled:opacity-40 ${
-        danger ? "text-[#FF3B30] hover:bg-[#FFF0EE]" : "text-black hover:bg-[#F2F2F7]"
+        danger ? "text-[#FF3B30] hover:bg-[#FFF0EE]" : "text-black hover:bg-[#EEF4FC]"
       }`}
     >
       <span className={danger ? "text-[#FF3B30]" : "text-[#8E8E93]"}>{icon}</span>
@@ -185,7 +185,7 @@ export default function GachaDetailHero({
                     >
                       导出 JSON 备份
                     </MenuItem>
-                    <div className="mx-3 my-1 h-px bg-[#F0F0F3]" />
+                    <div className="mx-3 my-1 h-px bg-[#EDF2F9]" />
                     <MenuItem
                       danger
                       icon={<Trash2 className="h-4 w-4" />}
@@ -228,7 +228,7 @@ export default function GachaDetailHero({
             if (e.key === "Enter") commitAlias();
           }}
           placeholder="输入备注名，留空则用角色名"
-          className="w-full select-text rounded-[14px] bg-[#F5F6F9] px-4 py-2.5 text-[15px] font-semibold text-black outline-none placeholder:font-normal placeholder:text-[#AEAEB2] focus:bg-[#E9F2FF]"
+          className="w-full select-text rounded-[14px] bg-[#F3F7FD] px-4 py-2.5 text-[15px] font-semibold text-black outline-none placeholder:font-normal placeholder:text-[#AEAEB2] focus:bg-[#E9F2FF]"
         />
       </GachaModal>
 

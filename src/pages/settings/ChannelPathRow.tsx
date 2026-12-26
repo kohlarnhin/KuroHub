@@ -29,7 +29,7 @@ export function SettingsGroup({
         </div>
       )}
       <Widget className="!px-5 !py-1">
-        <div className="divide-y divide-[#F0F0F3]">{children}</div>
+        <div className="divide-y divide-[#EDF2F9]">{children}</div>
       </Widget>
       {footer && <div className="mt-2 px-2 text-[12px] text-[#8E8E93]">{footer}</div>}
     </section>
@@ -85,7 +85,7 @@ export function FieldInput({
   return (
     <input
       {...rest}
-      className={`h-9 w-full min-w-0 rounded-[12px] bg-[#F5F6F9] px-3.5 font-mono text-[12.5px] text-black outline-none ring-[#007AFF]/40 placeholder:font-sans placeholder:text-[#AEAEB2] focus:ring-2 disabled:opacity-50 select-text ${
+      className={`h-9 w-full min-w-0 rounded-[12px] bg-[#F3F7FD] px-3.5 font-mono text-[12.5px] text-black outline-none ring-[#007AFF]/40 placeholder:font-sans placeholder:text-[#AEAEB2] focus:ring-2 disabled:opacity-50 select-text ${
         className || ""
       }`}
     />
@@ -189,7 +189,7 @@ export default function ChannelPathRow({
   return (
     <Widget className="!p-5">
       <div className="flex items-center gap-3.5">
-        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#F2F2F7] text-[15px] font-bold text-black">
+        <div className="relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#EEF4FC] text-[15px] font-bold text-black">
           {badge}
           <span
             className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full ring-2 ring-white ${dotCls}`}

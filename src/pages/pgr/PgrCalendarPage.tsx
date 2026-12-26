@@ -488,7 +488,7 @@ export default function PgrCalendarPage() {
                   return (
                     <div
                       key={b.id}
-                      className={`flex items-center gap-3 rounded-[18px] bg-[#F5F6F9] px-3 py-2.5 ${
+                      className={`flex items-center gap-3 rounded-[18px] bg-[#F3F7FD] px-3 py-2.5 ${
                         ended ? "opacity-50" : ""
                       }`}
                     >
@@ -549,7 +549,7 @@ export default function PgrCalendarPage() {
                       key={ev.id}
                       type="button"
                       onClick={() => handleOpenEvent(ev)}
-                      className={`flex w-full items-center gap-3 rounded-[18px] bg-[#F5F6F9] px-3 py-2.5 text-left transition-colors hover:bg-[#EDEFF3] ${
+                      className={`flex w-full items-center gap-3 rounded-[18px] bg-[#F3F7FD] px-3 py-2.5 text-left transition-colors hover:bg-[#EDEFF3] ${
                         ended ? "opacity-50" : ""
                       }`}
                     >
