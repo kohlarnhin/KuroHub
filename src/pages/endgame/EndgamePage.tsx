@@ -1,6 +1,7 @@
-﻿import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Loader2, RefreshCw, Timer } from "lucide-react";
+import { BigNumber, PageHeader, PillButton, TINT, Widget } from "../../components/ui/ios";
 import NoticeBanner from "../../components/common/NoticeBanner";
 import type {
   BannerNotice,
@@ -9,7 +10,7 @@ import type {
   EndgameCycleItem,
   MachineAccountsReport,
 } from "../../types";
-import { fmtCountdown, shortDateOnly } from "../../utils/format";
+import { shortDateOnly } from "../../utils/format";
 import EndgameCycleCard from "./EndgameCycleCard";
 
 function accountChipLabel(acc: CachedActiveProfile): string {
@@ -124,41 +125,37 @@ export default function EndgamePage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1360px] space-y-6 bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[20px] font-bold tracking-tight text-[#1C1917]">
-            周期挑战
-          </h1>
-          <p className="mt-0.5 text-[12.5px] text-[#78716C]">
-            深塔与海墟固定 28 天交错刷新 · 终焉矩阵随官方公告同步 · 点击账号名记录本期已清
-          </p>
-        </div>
-
-        <button
-          onClick={() => loadData(true)}
-          disabled={loading || refreshing}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E6E2DC] bg-white px-3.5 py-2 text-[12.5px] font-medium text-[#292524] transition hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] disabled:opacity-45"
-        >
-          {loading || refreshing ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent)]" />
-          ) : (
-            <RefreshCw className="h-3.5 w-3.5" />
-          )}
-          刷新周期
-        </button>
-      </div>
+    <div className="mx-auto w-full max-w-[1320px] space-y-4">
+      <PageHeader
+        sub="深塔与海墟 28 天交错刷新 · 矩阵随公告同步"
+        title="周期挑战"
+        actions={
+          <PillButton
+            onClick={() => loadData(true)}
+            disabled={loading || refreshing}
+            icon={
+              loading || refreshing ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )
+            }
+          >
+            刷新周期
+          </PillButton>
+        }
+      />
 
       <NoticeBanner notice={notice} onDismiss={() => setNotice(null)} />
 
       {loading && !data ? (
-        <div className="flex flex-col items-center justify-center rounded-2xl border border-[#EAE6DF] bg-white py-20 text-[#78716C]">
-          <Loader2 className="h-6 w-6 animate-spin text-[var(--accent)]" />
-          <div className="mt-2.5 text-[13px]">正在加载周期挑战...</div>
-        </div>
+        <Widget className="flex flex-col items-center justify-center py-20 text-[#8E8E93]">
+          <Loader2 className="h-6 w-6 animate-spin text-[#007AFF]" />
+          <div className="mt-2.5 text-[13px]">正在加载周期挑战…</div>
+        </Widget>
       ) : data ? (
         <>
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
             {data.endgame_cycles.map((c: EndgameCycleItem) => (
               <EndgameCycleCard
                 key={c.id}
@@ -183,34 +180,41 @@ export default function EndgamePage() {
             ))}
           </div>
 
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            {data.resets.map((r) => (
-              <div
-                key={r.id}
-                className="flex items-center justify-between rounded-2xl border border-[#EAE6DF] bg-white px-5 py-4"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]">
-                    <Timer className="h-4 w-4" />
-                  </div>
-                  <div>
-                    <div className="text-[14px] font-bold text-[#1C1917]">
-                      {r.name}
+          {data.resets.length > 0 && (
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              {data.resets.map((r) => {
+                const diff = Math.max(0, r.next_reset_unix - nowUnix);
+                const d = Math.floor(diff / 86400);
+                const h = Math.floor((diff % 86400) / 3600);
+                const m = Math.floor((diff % 3600) / 60);
+                return (
+                  <Widget key={r.id} className="flex items-center justify-between gap-4 px-5 py-4">
+                    <div className="flex min-w-0 items-center gap-3">
+                      <div
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px]"
+                        style={{ background: TINT.blue.bg, color: TINT.blue.label }}
+                      >
+                        <Timer className="h-[18px] w-[18px]" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="truncate text-[15px] font-bold text-black">{r.name}</div>
+                        <div className="truncate text-[12px] text-[#8E8E93]">{r.desc}</div>
+                      </div>
                     </div>
-                    <div className="text-[12px] text-[#78716C]">{r.desc}</div>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <div className="font-mono text-[15px] font-bold text-[var(--accent)] tabular-nums">
-                    剩 {fmtCountdown(Math.max(0, r.next_reset_unix - nowUnix))}
-                  </div>
-                  <div className="font-mono text-[11px] text-[#A8A29E]">
-                    {r.next_reset_time.slice(5, 16)}
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+                    <div className="shrink-0 text-right">
+                      <BigNumber
+                        value={d > 0 ? d : h > 0 ? h : Math.max(1, m)}
+                        unit={d > 0 ? `天 ${h} 时` : h > 0 ? `时 ${m} 分` : "分"}
+                        size={24}
+                        color={diff <= 0 ? "#8E8E93" : "#000"}
+                      />
+                      <div className="kh-num mt-1 text-[11.5px] text-[#8E8E93]">{r.next_reset_time.slice(5, 16)}</div>
+                    </div>
+                  </Widget>
+                );
+              })}
+            </div>
+          )}
         </>
       ) : null}
     </div>

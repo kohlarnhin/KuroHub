@@ -6,23 +6,86 @@ import {
   Database,
   Download,
   ExternalLink,
+  FlaskConical,
   FolderOpen,
   Loader2,
   RefreshCw,
   ShieldCheck,
   Sparkles,
+  Zap,
 } from "lucide-react";
 import type {
   AppMetaInfo,
   UpdateCheckResult,
   UpdateProgressEvent,
 } from "../../types";
+import { Badge, IOS, PillButton, Progress, Tile, Toggle, Widget } from "../ui/ios";
 
 function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return "0 B";
   const mb = bytes / (1024 * 1024);
   if (mb >= 1) return `${mb.toFixed(2)} MB`;
   return `${(bytes / 1024).toFixed(1)} KB`;
+}
+
+/* 设置式分组（本文件局部实现） */
+function Group({
+  title,
+  footer,
+  children,
+}: {
+  title: string;
+  footer?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <section>
+      <div className="mb-2 px-2 text-[13px] font-semibold text-[#8E8E93]">{title}</div>
+      <Widget className="!px-5 !py-1">
+        <div className="divide-y divide-[#F0F0F3]">{children}</div>
+      </Widget>
+      {footer && <div className="mt-2 px-2 text-[12px] text-[#8E8E93]">{footer}</div>}
+    </section>
+  );
+}
+
+function Row({
+  icon,
+  iconBg,
+  title,
+  desc,
+  control,
+  children,
+}: {
+  icon: React.ReactNode;
+  iconBg: string;
+  title: React.ReactNode;
+  desc?: React.ReactNode;
+  control?: React.ReactNode;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className="py-3.5">
+      <div className="flex items-center gap-3.5">
+        <span
+          className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-[9px] text-white"
+          style={{ background: iconBg }}
+        >
+          {icon}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-[15px] font-semibold text-black">
+            {title}
+          </div>
+          {desc && (
+            <div className="mt-0.5 text-[12.5px] leading-snug text-[#8E8E93]">{desc}</div>
+          )}
+        </div>
+        {control && <div className="flex shrink-0 items-center gap-2">{control}</div>}
+      </div>
+      {children && <div className="mt-3 pl-[44px]">{children}</div>}
+    </div>
+  );
 }
 
 interface UpdateCheckerCardProps {
@@ -147,258 +210,229 @@ export default function UpdateCheckerCard({
     }
   };
 
-  return (
-    <section className="rounded-2xl border border-[#DCE8F6] bg-white/95 p-6 shadow-[0_8px_28px_-14px_rgba(29,111,214,0.16)]">
-      {/* 顶部标题与版本徽章 */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#D4E6FA] bg-[#EFF6FF] text-[#1D6FD6]">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[15px] font-bold text-[#0E2240]">
-                绿色单文件数据存储与在线更新
-              </span>
-              <span className="rounded-full border border-[#CDE1FA] bg-[#EFF6FF] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#1D6FD6]">
-                v{meta?.version || "1.0.0"}
-              </span>
-              {meta?.is_preview_build && (
-                <span className="rounded-full border border-[#F3DDB0] bg-[#FFF8EA] px-2.5 py-0.5 text-[11px] font-semibold text-[#A8701A]">
-                  预览版
-                </span>
-              )}
-              <span className="rounded-full border border-[#CFE9DC] bg-[#F1FBF6] px-2.5 py-0.5 text-[11px] font-medium text-[#1F7A52]">
-                Windows 绿色免安装 · 加密 SQLite
-              </span>
-            </div>
-            <p className="mt-0.5 text-[12px] text-[#5B7290]">
-              任意位置双击即可运行；所有配置、抽卡与凭据均经本机随机密钥加密后存入用户目录单文件数据库
-            </p>
-          </div>
-        </div>
+  const progressPct = progress
+    ? progress.phase === "replacing" || progress.phase === "verifying"
+      ? 100
+      : Math.max(progress.percent, updating ? 4 : 0)
+    : 0;
 
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              handleOpenUrl(
-                meta?.repo_url || "https://github.com/kohlarnhin/KuroHub"
+  return (
+    <div className="space-y-5">
+      <Group title="软件更新" footer="每次启动静默检查，只升不降">
+        {/* 当前版本 + 检查更新 */}
+        <Row
+          icon={<RefreshCw className="h-4 w-4" />}
+          iconBg={IOS.blue}
+          title={
+            <>
+              <span>当前版本</span>
+              <span className="kh-num text-[#007AFF]">v{meta?.version || "1.0.0"}</span>
+              {meta?.is_preview_build && <Badge tone="orange">预览版</Badge>}
+            </>
+          }
+          desc="Windows 绿色免安装 · 加密 SQLite"
+          control={
+            <>
+              <PillButton
+                variant="tinted"
+                size="sm"
+                onClick={() =>
+                  handleOpenUrl(meta?.repo_url || "https://github.com/kohlarnhin/KuroHub")
+                }
+                icon={<ExternalLink className="h-3.5 w-3.5" />}
+              >
+                GitHub
+              </PillButton>
+              <PillButton
+                size="sm"
+                onClick={handleCheckUpdate}
+                disabled={checking || updating}
+                icon={
+                  checking ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  )
+                }
+              >
+                {checking ? "检查中" : "检查更新"}
+              </PillButton>
+            </>
+          }
+        />
+
+        {/* 检查结果 */}
+        {checkRes && (
+          <Row
+            icon={
+              checkRes.has_update ? (
+                <Sparkles className="h-4 w-4" />
+              ) : (
+                <CheckCircle2 className="h-4 w-4" />
               )
             }
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE8F6] bg-white px-3.5 py-2 text-[12px] font-semibold text-[#33527A] transition hover:border-[#8ABCF0] hover:bg-[#F3F8FE] hover:text-[#1D6FD6]"
+            iconBg={checkRes.has_update ? IOS.orange : IOS.green}
+            title={
+              <>
+                <span className="min-w-0 break-all">{checkRes.message}</span>
+                {checkRes.has_update && checkRes.is_preview && (
+                  <Badge tone="orange">预览版</Badge>
+                )}
+                {checkRes.has_update && checkRes.is_required_step && (
+                  <Badge tone="red">必经版本</Badge>
+                )}
+              </>
+            }
+            control={
+              <>
+                {checkRes.html_url && (
+                  <PillButton
+                    variant="tinted"
+                    size="sm"
+                    onClick={() => handleOpenUrl(checkRes.html_url)}
+                    icon={<ExternalLink className="h-3.5 w-3.5" />}
+                  >
+                    发布页
+                  </PillButton>
+                )}
+                {checkRes.has_update && checkRes.download_url && (
+                  <PillButton
+                    size="sm"
+                    onClick={handleApplyUpdate}
+                    disabled={updating}
+                    title={
+                      checkRes.asset_size > 0
+                        ? `安装包 ${formatBytes(checkRes.asset_size)}`
+                        : undefined
+                    }
+                    icon={
+                      updating ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Download className="h-3.5 w-3.5" />
+                      )
+                    }
+                  >
+                    {updating
+                      ? "更新中"
+                      : `立即更新${
+                          checkRes.asset_size > 0
+                            ? ` · ${formatBytes(checkRes.asset_size)}`
+                            : ""
+                        }`}
+                  </PillButton>
+                )}
+              </>
+            }
           >
-            <ExternalLink className="h-3.5 w-3.5" />
-            GitHub 仓库
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCheckUpdate}
-            disabled={checking || updating}
-            className="kh-azure-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-45"
-          >
-            {checking ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-white" />
-            ) : (
-              <RefreshCw className="h-3.5 w-3.5 text-white" />
+            {(checkRes.release_notes || progress) && (
+              <div className="space-y-3">
+                {checkRes.release_notes && (
+                  <Tile className="kh-card-scroll max-h-36 overflow-y-auto whitespace-pre-wrap text-[12.5px] leading-relaxed text-[#3A3A3C] select-text">
+                    {checkRes.release_notes}
+                  </Tile>
+                )}
+                {progress && (
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between gap-3 text-[12px]">
+                      <span className="truncate text-[#3A3A3C]">{progress.message}</span>
+                      <span className="kh-num shrink-0 font-bold text-[#007AFF]">
+                        {progress.total > 0
+                          ? `${progress.percent.toFixed(1)}%`
+                          : formatBytes(progress.downloaded)}
+                      </span>
+                    </div>
+                    <Progress
+                      value={progressPct / 100}
+                      color={progress.phase === "error" ? IOS.red : IOS.blue}
+                    />
+                  </div>
+                )}
+              </div>
             )}
-            {checking ? "检查中..." : "检查更新"}
-          </button>
-        </div>
-      </div>
+          </Row>
+        )}
 
-      {/* 加密数据库位置 + 可选下载加速前缀 */}
-      <div className="mt-4 grid grid-cols-1 gap-3.5 lg:grid-cols-2">
-        <div className="rounded-xl border border-[#E4EEF9] bg-[#F7FBFF] px-4 py-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 text-[12px] font-bold text-[#1B3A63]">
-              <Database className="h-3.5 w-3.5 text-[#1D6FD6]" />
-              <span>加密数据库路径（本机 DPAPI 随机主密钥）</span>
-            </div>
-            <button
-              type="button"
-              onClick={handleOpenDataDir}
-              className="inline-flex items-center gap-1 rounded-lg border border-[#D4E6FA] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#1D6FD6] transition hover:bg-[#EFF6FF]"
-            >
-              <FolderOpen className="h-3 w-3" />
-              打开目录
-            </button>
-          </div>
-          <div className="mt-1.5 truncate font-mono text-[11.5px] text-[#355377] select-text">
-            {meta?.db_path || "%USERPROFILE%\\KuroHub\\kurohub.db"}
-          </div>
-          <div className="mt-1 text-[11px] text-[#6B84A3]">
-            库内键名与内容全量密文存储，外部软件扫描磁盘无法识别任何明文或账号记录
-          </div>
-        </div>
+        {/* 预览版开关 */}
+        <Row
+          icon={<FlaskConical className="h-4 w-4" />}
+          iconBg={IOS.orange}
+          title="接收预览版更新"
+          desc={
+            previewOn
+              ? "已开启：更新到最新预览版或正式版"
+              : "已关闭：只更新正式版；预览版更新更快但可能不稳定"
+          }
+          control={
+            <Toggle
+              label="接收预览版更新"
+              checked={previewOn}
+              onChange={() => handleTogglePreview()}
+              disabled={savingPreview || updating}
+            />
+          }
+        />
 
-        <div className="rounded-xl border border-[#E4EEF9] bg-[#F7FBFF] px-4 py-3">
-          <div className="flex items-center justify-between gap-2">
-            <label className="text-[12px] font-bold text-[#1B3A63]">
-              GitHub 下载加速前缀（可选）
-            </label>
-            {mirrorPrefix ? (
-              <button
-                type="button"
-                onClick={() => setMirrorPrefix("")}
-                className="text-[11px] font-medium text-[#1D6FD6] hover:underline"
-              >
-                清空直连
-              </button>
-            ) : (
-              <span className="text-[11px] text-[#6B84A3]">
-                留空则直连 / 走网络代理
-              </span>
-            )}
-          </div>
+        {/* 下载加速前缀 */}
+        <Row
+          icon={<Zap className="h-4 w-4" />}
+          iconBg={IOS.purple}
+          title="下载加速"
+          desc="GitHub 下载慢时填写镜像前缀，留空直连"
+          control={
+            mirrorPrefix ? (
+              <PillButton variant="plain" size="sm" onClick={() => setMirrorPrefix("")}>
+                清空
+              </PillButton>
+            ) : undefined
+          }
+        >
           <input
             value={mirrorPrefix}
             onChange={(e) => setMirrorPrefix(e.target.value)}
             disabled={updating}
-            placeholder="例如 https://gh-proxy.com/（仅在更新下载慢时按需填写）"
-            className="mt-1.5 w-full rounded-lg border border-[#D4E6FA] bg-white px-3 py-1.5 font-mono text-[11.5px] text-[#0E2240] placeholder:text-[#8CA4C2] focus:border-[#1D6FD6] focus:outline-none select-text"
+            placeholder="例如 https://gh-proxy.com/"
+            className="h-9 w-full rounded-[12px] bg-[#F5F6F9] px-3.5 font-mono text-[12.5px] text-black outline-none ring-[#007AFF]/40 placeholder:font-sans placeholder:text-[#AEAEB2] focus:ring-2 disabled:opacity-50 select-text"
           />
-        </div>
-      </div>
+        </Row>
 
-      {/* 预览版更新开关 */}
-      <div className="mt-3.5 flex items-center justify-between gap-4 rounded-xl border border-[#E4EEF9] bg-[#F7FBFF] px-4 py-3">
-        <div className="min-w-0">
-          <div className="text-[12px] font-bold text-[#1B3A63]">接收预览版更新</div>
-          <div className="mt-0.5 text-[11px] text-[#6B84A3]">
-            {previewOn
-              ? "已开启：会更新到最新的预览版或正式版，只升不降"
-              : "已关闭：只更新正式版；预览版功能更新，但可能不稳定"}
-          </div>
-        </div>
-        <button
-          type="button"
-          role="switch"
-          aria-checked={previewOn}
-          aria-label="接收预览版更新"
-          onClick={handleTogglePreview}
-          disabled={savingPreview || updating}
-          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
-            previewOn ? "bg-[#1D6FD6]" : "bg-[#CBD8E8]"
-          }`}
-        >
-          <span
-            className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] ${
-              previewOn ? "left-[22px]" : "left-0.5"
-            }`}
-          />
-        </button>
-      </div>
-
-      {/* 错误提示 */}
-      {errorMsg && (
-        <div className="mt-3.5 rounded-xl border border-[#F8D0D5] bg-[#FFF5F6] px-4 py-2.5 text-[12px] text-[#B42336]">
-          {errorMsg}
-        </div>
-      )}
-
-      {/* 检查结果展示 */}
-      {checkRes && (
-        <div
-          className={`mt-3.5 rounded-xl border px-4 py-3.5 ${
-            checkRes.has_update
-              ? "border-[#B9DAFC] bg-[#F2F8FF]"
-              : "border-[#DCE8F6] bg-[#FAFCFF]"
-          }`}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-2">
-              {checkRes.has_update ? (
-                <Sparkles className="h-4 w-4 text-[#1D6FD6]" />
-              ) : (
-                <CheckCircle2 className="h-4 w-4 text-[#1F7A52]" />
-              )}
-              <span className="text-[13px] font-bold text-[#0E2240]">
-                {checkRes.message}
-              </span>
-              {checkRes.has_update && checkRes.is_preview && (
-                <span className="rounded-full border border-[#F3DDB0] bg-[#FFF8EA] px-2 py-0.5 text-[11px] font-semibold text-[#A8701A]">
-                  预览版
-                </span>
-              )}
-              {checkRes.has_update && checkRes.is_required_step && (
-                <span className="rounded-full border border-[#F8D0D5] bg-[#FFF5F6] px-2 py-0.5 text-[11px] font-semibold text-[#B42336]">
-                  必经版本
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2">
-              {checkRes.html_url && (
-                <button
-                  type="button"
-                  onClick={() => handleOpenUrl(checkRes.html_url)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#D4E6FA] bg-white px-3 py-1.5 text-[11.5px] font-semibold text-[#33527A] transition hover:border-[#8ABCF0] hover:text-[#1D6FD6]"
-                >
-                  <ExternalLink className="h-3 w-3" />
-                  查看发布页
-                </button>
-              )}
-
-              {checkRes.has_update && checkRes.download_url && (
-                <button
-                  type="button"
-                  onClick={handleApplyUpdate}
-                  disabled={updating}
-                  className="kh-azure-btn inline-flex items-center gap-1.5 rounded-lg px-4 py-1.5 text-[12px] font-bold disabled:opacity-50"
-                >
-                  {updating ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin text-white" />
-                  ) : (
-                    <Download className="h-3.5 w-3.5 text-white" />
-                  )}
-                  {updating
-                    ? "正在更新..."
-                    : `立即下载并更新${
-                        checkRes.asset_size > 0
-                          ? ` (${formatBytes(checkRes.asset_size)})`
-                          : ""
-                      }`}
-                </button>
-              )}
+        {errorMsg && (
+          <div className="py-3.5">
+            <div className="rounded-[14px] bg-[#FFF0EE] px-4 py-2.5 text-[12.5px] leading-relaxed text-[#D7372B] select-text">
+              {errorMsg}
             </div>
           </div>
+        )}
+      </Group>
 
-          {checkRes.release_notes && (
-            <div className="kh-card-scroll mt-2.5 max-h-32 overflow-y-auto whitespace-pre-wrap rounded-lg border border-[#E4EEF9] bg-white px-3.5 py-2.5 text-[12px] leading-relaxed text-[#355377] select-text">
-              {checkRes.release_notes}
-            </div>
-          )}
-
-          {/* 实时下载与替换进度 */}
-          {progress && (
-            <div className="mt-3 space-y-1.5">
-              <div className="flex items-center justify-between text-[11.5px] font-medium text-[#2A4C75]">
-                <span>{progress.message}</span>
-                <span className="font-mono font-semibold text-[#1D6FD6]">
-                  {progress.total > 0
-                    ? `${progress.percent.toFixed(1)}%`
-                    : formatBytes(progress.downloaded)}
-                </span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#DCEAFB]">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#1D6FD6] to-[#37A9EF] transition-all duration-150"
-                  style={{
-                    width: `${
-                      progress.phase === "replacing" ||
-                      progress.phase === "verifying"
-                        ? 100
-                        : Math.max(progress.percent, updating ? 4 : 0)
-                    }%`,
-                  }}
-                />
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-    </section>
+      <Group title="数据存储" footer="键名与内容全量密文，外部扫描无法识别明文">
+        <Row
+          icon={<Database className="h-4 w-4" />}
+          iconBg={IOS.green}
+          title="加密数据库"
+          desc={
+            <span className="block truncate font-mono text-[12px] select-text" title={meta?.db_path}>
+              {meta?.db_path || "%USERPROFILE%\\KuroHub\\kurohub.db"}
+            </span>
+          }
+          control={
+            <PillButton
+              variant="tinted"
+              size="sm"
+              onClick={handleOpenDataDir}
+              icon={<FolderOpen className="h-3.5 w-3.5" />}
+            >
+              打开目录
+            </PillButton>
+          }
+        />
+        <Row
+          icon={<ShieldCheck className="h-4 w-4" />}
+          iconBg={IOS.gray}
+          title="主密钥保护"
+          desc="本机随机主密钥，经 Windows DPAPI 隔离保护"
+        />
+      </Group>
+    </div>
   );
 }

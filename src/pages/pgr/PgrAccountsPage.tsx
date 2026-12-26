@@ -1,17 +1,29 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
   Check,
-  Clock,
   Copy,
   Crown,
   GripVertical,
   Loader2,
   Pencil,
   RefreshCw,
-  UserCheck,
 } from "lucide-react";
 import NoticeBanner from "../../components/common/NoticeBanner";
+import {
+  Badge,
+  BigNumber,
+  EmptyState,
+  HeroWidget,
+  IOS,
+  PageHeader,
+  PillButton,
+  RoleAvatar,
+  TintWidget,
+  Tile,
+  Widget,
+  WidgetHeader,
+} from "../../components/ui/ios";
 import { useLongPressCardSort } from "../../hooks/useLongPressCardSort";
 import type { BannerNotice, SavedPgrAccount } from "../../types";
 import { fmtLoginTime } from "../../utils/format";
@@ -19,6 +31,9 @@ import { fmtLoginTime } from "../../utils/format";
 interface PgrAccountsPageProps {
   onAccountsChanged?: () => void;
 }
+
+const INPUT_CLS =
+  "w-full rounded-[14px] bg-white px-3 py-2 text-[13px] text-black outline-none ring-1 ring-transparent placeholder:text-[#AEAEB2] focus:ring-[#007AFF] select-text";
 
 export default function PgrAccountsPage({
   onAccountsChanged,
@@ -40,7 +55,7 @@ export default function PgrAccountsPage({
       if (showFeedback) {
         setNotice({
           type: "ok",
-          text: `扫描完成：共识别 ${list.length} 位战双指挥官档案。`,
+          text: `扫描完成：共识别 ${list.length} 位战双指挥官。`,
         });
       }
     } catch (err) {
@@ -123,286 +138,368 @@ export default function PgrAccountsPage({
     }
   };
 
+  const displayName = (acc: SavedPgrAccount) =>
+    acc.alias.trim() || acc.role_name.trim() || `UID ${acc.uid}`;
+
+  /* 左列概览数据 */
+  const mainAcc = useMemo(
+    () => accounts.find((a) => a.is_main) || accounts[0] || null,
+    [accounts]
+  );
+  const latestAcc = useMemo(() => {
+    if (accounts.length === 0) return null;
+    return [...accounts].sort(
+      (a, b) => (b.last_login_unix || 0) - (a.last_login_unix || 0)
+    )[0];
+  }, [accounts]);
+  const notedCount = accounts.filter((a) => a.notes.trim()).length;
+
   const renderPgrCard = (
     acc: SavedPgrAccount,
     opts?: { isHolding?: boolean; isFloatingOverlay?: boolean }
   ) => {
-    const title = acc.alias.trim() || acc.role_name.trim() || `UID ${acc.uid}`;
+    const title = displayName(acc);
     const showOrig =
       acc.alias.trim() &&
       acc.role_name.trim() &&
       acc.alias.trim() !== acc.role_name.trim();
     const isEditing = !opts?.isFloatingOverlay && editingUid === acc.uid;
     const isMain = Boolean(acc.is_main);
-    const avatar = Array.from(title)[0]?.toUpperCase() || "战";
 
     return (
-      <div
-        className={`kh-glass-card group flex h-full flex-col justify-between rounded-[20px] p-5 transition ${
-          isMain ? "ring-1 ring-[#1F74DC]/45" : ""
-        } ${
+      <Widget
+        className={`flex h-full flex-col p-5 ${
           canReorder && !isEditing && !opts?.isFloatingOverlay
             ? "cursor-grab active:cursor-grabbing"
             : ""
-        } ${opts?.isHolding ? "ring-2 ring-[#2993EC]/55" : ""}`}
+        } ${opts?.isHolding ? "ring-2 ring-[#007AFF]/50" : ""}`}
       >
-        <div>
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex min-w-0 items-center gap-3">
-              <div
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[15px] font-bold ${
-                  isMain
-                    ? "bg-gradient-to-br from-[#1D6FD6] to-[#3FB8F4] text-white shadow-sm"
-                    : "border border-[#CBE0F7] bg-[#F3F8FF] text-[#1D5EB5]"
-                }`}
-              >
-                {avatar}
-              </div>
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="truncate text-[15px] font-bold text-[#0F1F38]">
-                    {title}
-                  </span>
-                  {isMain && (
-                    <span className="inline-flex items-center gap-0.5 rounded-full bg-[#FFF4DC] px-2 py-0.5 text-[10.5px] font-bold text-[#A86A12]">
-                      <Crown className="h-2.5 w-2.5" />
-                      主账号
-                    </span>
-                  )}
-                  {showOrig && (
-                    <span className="truncate text-[11.5px] text-[#8297B2]">
-                      ({acc.role_name})
-                    </span>
-                  )}
-                  {acc.role_level !== null && (
-                    <span className="rounded-md bg-[#EAF4FF] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#1E68C8]">
-                      Lv.{acc.role_level}
-                    </span>
-                  )}
-                </div>
-
-                <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-1 rounded-full border border-[#CBE5D6] bg-[#F3FAF6] px-2 py-0.5 text-[11px] font-medium text-[#246A49]">
-                    <span className="h-1.5 w-1.5 rounded-full bg-[#2E7D5B]" />
-                    {acc.server_name || "国服"}
-                  </span>
-                  <button
-                    onClick={() => handleCopyUid(acc.uid)}
-                    className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 font-mono text-[11.5px] text-[#6B819E] transition hover:bg-[#EAF4FF] hover:text-[#1F74DC]"
-                    title="点击复制 UID"
-                  >
-                    UID {acc.uid}
-                    {copiedUid === acc.uid ? (
-                      <Check className="h-3 w-3 text-[#16A34A]" />
-                    ) : (
-                      <Copy className="h-2.5 w-2.5 opacity-60" />
-                    )}
-                  </button>
-                </div>
-              </div>
+        <div className="flex items-start gap-3.5">
+          <RoleAvatar
+            name={title}
+            size={52}
+            ring={isMain ? IOS.orange : undefined}
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex min-w-0 items-center gap-1.5">
+              <span className="truncate text-[17px] font-bold text-black">
+                {title}
+              </span>
+              {isMain && <Badge tone="orange">主号</Badge>}
             </div>
-
-            <div className="flex shrink-0 items-center gap-0.5">
-              {canReorder && !isEditing && (
-                <span
-                  className="flex items-center justify-center rounded-lg p-1 text-[#9CB2CE] transition group-hover:text-[#1F74DC]"
-                  title="长按卡片拖动排序"
-                >
-                  <GripVertical className="h-3.5 w-3.5" />
-                </span>
+            {showOrig && (
+              <div className="truncate text-[12px] text-[#8E8E93]">
+                角色名 {acc.role_name}
+              </div>
+            )}
+            <button
+              type="button"
+              onClick={() => handleCopyUid(acc.uid)}
+              className="mt-0.5 inline-flex items-center gap-1 text-[12px] text-[#8E8E93] transition-colors hover:text-[#007AFF]"
+              title="点击复制 UID"
+            >
+              <span className="kh-num">UID {acc.uid}</span>
+              <span>· {acc.server_name || "国服"}</span>
+              {copiedUid === acc.uid ? (
+                <Check className="h-3 w-3 text-[#34C759]" />
+              ) : (
+                <Copy className="h-3 w-3 opacity-60" />
               )}
-              {!isMain && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    handleUpdate(
-                      acc.uid,
-                      { is_main: true },
-                      "已设为主指挥官账号：战双大厅已同步更新。"
-                    )
-                  }
-                  className="rounded-lg p-1.5 text-[#7D94B2] transition hover:bg-[#FFF4DC] hover:text-[#B47614]"
-                  title="设为主账号"
-                >
-                  <Crown className="h-3.5 w-3.5" />
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  if (isEditing) {
-                    setEditingUid(null);
-                  } else {
-                    setEditingUid(acc.uid);
-                    setEditAlias(acc.alias || "");
-                    setEditNotes(acc.notes || "");
-                  }
-                }}
-                className="rounded-lg p-1.5 text-[#7D94B2] transition hover:bg-[#EAF4FF] hover:text-[#1F74DC]"
-                title="编辑备注"
-              >
-                <Pencil className="h-3.5 w-3.5" />
-              </button>
-            </div>
+            </button>
           </div>
-
-          {isEditing && (
-            <div className="mt-3 space-y-2 rounded-xl border border-[#C5DFF9] bg-[#F2F8FF] p-3">
-              <input
-                autoFocus
-                value={editAlias}
-                onChange={(e) => setEditAlias(e.target.value)}
-                placeholder="自定义备注名（如：大号 / 满级号）"
-                className="w-full rounded-lg border border-[#C5DFF9] bg-white px-2.5 py-1.5 text-[12px] text-[#0F1F38] outline-none focus:border-[#1F74DC] select-text"
-              />
-              <div className="flex items-center gap-2">
-                <input
-                  value={editNotes}
-                  onChange={(e) => setEditNotes(e.target.value)}
-                  placeholder="可选备忘（如：黑卡目标、阵容计划等）"
-                  className="flex-1 rounded-lg border border-[#C5DFF9] bg-white px-2.5 py-1.5 text-[12px] text-[#526784] outline-none focus:border-[#1F74DC] select-text"
-                />
-                <button
-                  onClick={async () => {
-                    await handleUpdate(
-                      acc.uid,
-                      {
-                        alias: editAlias,
-                        notes: editNotes,
-                      },
-                      "指挥官备注已保存。"
-                    );
-                    setEditingUid(null);
-                  }}
-                  className="kh-azure-btn rounded-lg px-3 py-1.5 text-[11.5px] font-semibold"
-                >
-                  保存
-                </button>
-                <button
-                  onClick={() => setEditingUid(null)}
-                  className="rounded-lg border border-[#CBE0F7] bg-white px-2.5 py-1.5 text-[11.5px] text-[#566C8A]"
-                >
-                  取消
-                </button>
-              </div>
-            </div>
-          )}
-
-          <div className="mt-4 flex items-center justify-between rounded-xl border border-[#E2EEF9] bg-[#F8FBFF]/80 px-3.5 py-2.5 text-[12px]">
-            <span className="inline-flex items-center gap-1.5 text-[#6B819E]">
-              <Clock className="h-3.5 w-3.5 text-[#8297B2]" />
-              最近登录
+          {canReorder && !isEditing && (
+            <span
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#F2F2F7] text-[#AEAEB2]"
+              title="长按卡片拖动排序"
+            >
+              <GripVertical className="h-3.5 w-3.5" />
             </span>
-            <span className="font-mono font-semibold text-[#0F1F38] tabular-nums">
-              {fmtLoginTime(acc.last_login_time)}
-            </span>
-          </div>
-
-          {acc.notes && (
-            <div className="mt-2.5 text-[12px] text-[#526784]">
-              备注：{acc.notes}
-            </div>
           )}
         </div>
-      </div>
+
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          <Tile className="px-3 py-2.5">
+            <div className="text-[12px] text-[#8E8E93]">等级</div>
+            <div className="kh-num mt-1 text-[17px] font-bold text-black">
+              {acc.role_level !== null ? `Lv.${acc.role_level}` : "--"}
+            </div>
+          </Tile>
+          <Tile className="px-3 py-2.5">
+            <div className="text-[12px] text-[#8E8E93]">区服</div>
+            <div className="mt-1 truncate text-[15px] font-bold text-black">
+              {acc.server_name || "国服"}
+            </div>
+          </Tile>
+          <Tile className="px-3 py-2.5">
+            <div className="text-[12px] text-[#8E8E93]">最近登录</div>
+            <div className="kh-num mt-1 truncate text-[13px] font-bold leading-[22px] text-black">
+              {fmtLoginTime(acc.last_login_time)}
+            </div>
+          </Tile>
+        </div>
+
+        {isEditing ? (
+          <Tile className="mt-3 space-y-2 p-3">
+            <input
+              autoFocus
+              value={editAlias}
+              onChange={(e) => setEditAlias(e.target.value)}
+              placeholder="备注名（如：大号）"
+              className={INPUT_CLS}
+            />
+            <input
+              value={editNotes}
+              onChange={(e) => setEditNotes(e.target.value)}
+              placeholder="备忘（如：阵容计划）"
+              className={INPUT_CLS}
+            />
+            <div className="flex justify-end gap-2 pt-0.5">
+              <PillButton
+                variant="plain"
+                size="sm"
+                onClick={() => setEditingUid(null)}
+              >
+                取消
+              </PillButton>
+              <PillButton
+                variant="primary"
+                size="sm"
+                onClick={async () => {
+                  await handleUpdate(
+                    acc.uid,
+                    {
+                      alias: editAlias,
+                      notes: editNotes,
+                    },
+                    "指挥官备注已保存。"
+                  );
+                  setEditingUid(null);
+                }}
+              >
+                保存
+              </PillButton>
+            </div>
+          </Tile>
+        ) : (
+          acc.notes && (
+            <div className="mt-3 truncate text-[13px] text-[#3A3A3C]">
+              <span className="text-[#8E8E93]">备注 </span>
+              {acc.notes}
+            </div>
+          )
+        )}
+
+        <div className="mt-auto flex items-center gap-2 pt-4">
+          {isMain ? (
+            <PillButton
+              variant="plain"
+              className="flex-1"
+              disabled
+              icon={<Crown className="h-3.5 w-3.5" />}
+            >
+              当前主号
+            </PillButton>
+          ) : (
+            <PillButton
+              variant="primary"
+              className="flex-1"
+              icon={<Crown className="h-3.5 w-3.5" />}
+              onClick={() =>
+                handleUpdate(
+                  acc.uid,
+                  { is_main: true },
+                  "已设为主指挥官：探索大厅已同步。"
+                )
+              }
+            >
+              设为主号
+            </PillButton>
+          )}
+          <PillButton
+            variant="tinted"
+            icon={<Pencil className="h-3.5 w-3.5" />}
+            onClick={() => {
+              if (isEditing) {
+                setEditingUid(null);
+              } else {
+                setEditingUid(acc.uid);
+                setEditAlias(acc.alias || "");
+                setEditNotes(acc.notes || "");
+              }
+            }}
+          >
+            备注
+          </PillButton>
+          <PillButton
+            variant="tinted"
+            icon={
+              copiedUid === acc.uid ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )
+            }
+            onClick={() => handleCopyUid(acc.uid)}
+          >
+            {copiedUid === acc.uid ? "已复制" : "复制UID"}
+          </PillButton>
+        </div>
+      </Widget>
     );
   };
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col gap-4 pt-1">
-      <div className="flex shrink-0 flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="font-mono text-[10.5px] font-semibold tracking-[0.24em] text-[#6A88AC]">
-            COMMANDER ARCHIVE · PGR
-          </div>
-          <h1 className="mt-1 text-[32px] font-bold leading-tight tracking-tight text-[#0E2240]">
-            账号管理
-          </h1>
-          <p className="mt-1 text-[12.5px] text-[#5B7290]">
-            纯本机只读扫描战双客户端日志 · 设置主指挥官账号、长按卡片拖动排序与备注
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2.5">
-          {canReorder && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF4FF] px-3 py-1 text-[11.5px] font-medium text-[#1D64C2]">
-              <GripVertical className="h-3 w-3" />
-              长按卡片拖动可调整全局排序
-            </span>
-          )}
-          <button
-            onClick={() => refresh(true)}
-            disabled={loading}
-            className="kh-azure-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-50"
-          >
-            {loading ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-white" />
-            ) : (
-              <RefreshCw className="h-3.5 w-3.5 text-white" />
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col">
+      <PageHeader
+        sub="战双帕弥什"
+        title="账号管理"
+        className="shrink-0"
+        actions={
+          <>
+            {canReorder && (
+              <span className="inline-flex items-center gap-1 text-[13px] text-[#8E8E93]">
+                <GripVertical className="h-3.5 w-3.5" />
+                长按卡片可排序
+              </span>
             )}
-            扫描本机日志
-          </button>
-        </div>
-      </div>
+            <PillButton
+              variant="primary"
+              onClick={() => refresh(true)}
+              disabled={loading}
+              icon={
+                loading ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )
+              }
+            >
+              扫描日志
+            </PillButton>
+          </>
+        }
+      />
 
       {notice && (
-        <div className="shrink-0">
+        <div className="mb-4 shrink-0">
           <NoticeBanner notice={notice} onDismiss={() => setNotice(null)} />
         </div>
       )}
 
-      <div
-        ref={scrollRef}
-        className="kh-card-scroll -mx-3 min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-1"
-      >
-        {loading && sortedAccounts.length === 0 ? (
-          <div className="kh-glass-card flex flex-col items-center justify-center rounded-[22px] py-20 text-[#5B7290]">
-            <Loader2 className="h-6 w-6 animate-spin text-[#1F74DC]" />
-            <div className="mt-2.5 text-[13px]">正在只读扫描战双本地日志...</div>
-          </div>
-        ) : sortedAccounts.length === 0 ? (
-          <div className="kh-glass-card flex flex-col items-center justify-center rounded-[22px] py-16 text-center">
-            <UserCheck className="h-9 w-9 text-[#8DB9E8]" />
-            <div className="mt-3 text-[14px] font-semibold text-[#0F1F38]">
-              暂未在本地日志中发现战双指挥官记录
+      <div className="flex min-h-0 flex-1 gap-4">
+        {/* 左列：概览小组件 */}
+        <aside className="flex w-[300px] shrink-0 flex-col gap-4">
+          <HeroWidget tone="blue" className="p-5">
+            <WidgetHeader label="指挥官" onHero />
+            <BigNumber
+              value={accounts.length}
+              unit="位"
+              size={48}
+              className="mt-3"
+            />
+            <div className="mt-4 rounded-[18px] bg-white/15 p-3">
+              <div className="text-[12px] text-white/75">主号</div>
+              <div className="mt-0.5 truncate text-[15px] font-bold">
+                {mainAcc ? displayName(mainAcc) : "未识别"}
+              </div>
             </div>
-            <div className="mt-1 text-[12px] text-[#6B819E]">
-              登录一次战双帕弥什国服后，点击右上角「扫描本机日志」即可自动识别。
-            </div>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 pb-2 md:grid-cols-2 xl:grid-cols-3">
-            {sortedAccounts.map((acc) => {
-              const isDraggingSlot = draggingKey === acc.uid;
-              const isHolding = holdingKey === acc.uid && !isDraggingSlot;
-              const isEditing = editingUid === acc.uid;
+          </HeroWidget>
 
-              return (
-                <div
-                  key={acc.uid}
-                  ref={registerItemRef(acc.uid)}
-                  onPointerDown={getCardPointerDown(acc.uid, isEditing)}
-                  className={`relative rounded-[20px] transition-transform duration-150 ${
-                    isHolding ? "scale-[0.985]" : ""
-                  }`}
-                >
-                  {isDraggingSlot ? (
-                    <div className="relative h-full rounded-[20px] border-2 border-dashed border-[#4BA4F2]/80 bg-[#EAF4FF]/65">
-                      <div className="pointer-events-none opacity-0">
-                        {renderPgrCard(acc)}
-                      </div>
-                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[12.5px] font-semibold text-[#1F74DC]">
-                        松手放置于此
-                      </div>
-                    </div>
-                  ) : (
-                    renderPgrCard(acc, { isHolding })
-                  )}
+          <TintWidget tone="green" className="p-5">
+            <WidgetHeader label="最近登录" tone="green" />
+            {latestAcc ? (
+              <div className="mt-3 flex items-center gap-3">
+                <RoleAvatar name={displayName(latestAcc)} size={40} />
+                <div className="min-w-0">
+                  <div className="truncate text-[15px] font-bold text-[#0F5A28]">
+                    {displayName(latestAcc)}
+                  </div>
+                  <div className="kh-num truncate text-[12px] text-[#1F9D45]">
+                    {fmtLoginTime(latestAcc.last_login_time)}
+                  </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
+              </div>
+            ) : (
+              <div className="mt-3 text-[13px] text-[#1F9D45]">暂无记录</div>
+            )}
+          </TintWidget>
+
+          <Widget className="p-5">
+            <WidgetHeader label="本机数据" />
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <Tile className="py-2.5">
+                <div className="text-[12px] text-[#8E8E93]">有备注</div>
+                <div className="kh-num mt-1 text-[20px] font-bold text-black">
+                  {notedCount}
+                </div>
+              </Tile>
+              <Tile className="py-2.5">
+                <div className="text-[12px] text-[#8E8E93]">区服数</div>
+                <div className="kh-num mt-1 text-[20px] font-bold text-black">
+                  {new Set(accounts.map((a) => a.server_name || "国服")).size}
+                </div>
+              </Tile>
+            </div>
+            <div className="mt-3 text-[12px] leading-relaxed text-[#8E8E93]">
+              只读扫描本机战双日志，不上传任何数据。
+            </div>
+          </Widget>
+        </aside>
+
+        {/* 右侧：账号卡 */}
+        <div
+          ref={scrollRef}
+          className="kh-card-scroll -mx-2 min-h-0 flex-1 overflow-y-auto px-2 pb-4"
+        >
+          {loading && sortedAccounts.length === 0 ? (
+            <Widget className="flex flex-col items-center justify-center py-20 text-[#8E8E93]">
+              <Loader2 className="h-6 w-6 animate-spin text-[#007AFF]" />
+              <div className="mt-2.5 text-[13px]">正在扫描本机日志…</div>
+            </Widget>
+          ) : sortedAccounts.length === 0 ? (
+            <Widget>
+              <EmptyState
+                title="未发现战双指挥官"
+                hint="登录一次国服后，点「扫描日志」即可识别。"
+                action={
+                  <PillButton variant="primary" onClick={() => refresh(true)}>
+                    扫描日志
+                  </PillButton>
+                }
+              />
+            </Widget>
+          ) : (
+            <div className="grid grid-cols-1 gap-4 pb-2 xl:grid-cols-2">
+              {sortedAccounts.map((acc) => {
+                const isDraggingSlot = draggingKey === acc.uid;
+                const isHolding = holdingKey === acc.uid && !isDraggingSlot;
+                const isEditing = editingUid === acc.uid;
+
+                return (
+                  <div
+                    key={acc.uid}
+                    ref={registerItemRef(acc.uid)}
+                    onPointerDown={getCardPointerDown(acc.uid, isEditing)}
+                    className="relative rounded-[26px]"
+                  >
+                    {isDraggingSlot ? (
+                      <div className="relative h-full rounded-[26px] border-2 border-dashed border-[#007AFF]/50 bg-[#E9F2FF]">
+                        <div className="pointer-events-none opacity-0">
+                          {renderPgrCard(acc)}
+                        </div>
+                        <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[13px] font-semibold text-[#007AFF]">
+                          松手放在这里
+                        </div>
+                      </div>
+                    ) : (
+                      renderPgrCard(acc, { isHolding })
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
 
       {draggingItem && floatingBox && (
@@ -416,7 +513,7 @@ export default function PgrAccountsPage({
             transform: `translate3d(${floatingBox.x}px, ${floatingBox.y}px, 0) scale(1.025)`,
             willChange: "transform",
           }}
-          className="pointer-events-none z-50 rounded-[20px] shadow-[0_24px_56px_rgba(24,80,150,0.24)] ring-2 ring-[#2993EC]/70"
+          className="pointer-events-none z-50 rounded-[26px] shadow-[0_20px_48px_rgba(0,0,0,0.16)]"
         >
           {renderPgrCard(draggingItem, { isFloatingOverlay: true })}
         </div>

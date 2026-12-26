@@ -1,7 +1,9 @@
-﻿import React from "react";
-import { Download, Link2, Loader2, X } from "lucide-react";
+import React from "react";
+import { Download, Loader2 } from "lucide-react";
 import NoticeBanner from "../../components/common/NoticeBanner";
-import type { BannerNotice, GachaProgressEvent } from "../../types";
+import { PillButton, Progress, TINT } from "../../components/ui/ios";
+import type { BannerNotice, GachaProgressEvent, ScannedGachaUrl } from "../../types";
+import { GachaModal } from "./gachaHelpers";
 
 interface GachaSharedBannersProps {
   busy: boolean;
@@ -13,8 +15,13 @@ interface GachaSharedBannersProps {
   onCloseManual: () => void;
   onChangeManualUrl: (val: string) => void;
   onManualFetch: () => void;
+  /** 扫描到但尚未归档的本地日志账号 */
+  pendingSources?: ScannedGachaUrl[];
+  onFetchSource?: (src: ScannedGachaUrl) => void;
+  onIgnoreSources?: () => void;
 }
 
+/** 进度 / 通知 / 待归档提示 / 粘贴链接弹窗 */
 export default function GachaSharedBanners({
   busy,
   progress,
@@ -25,77 +32,107 @@ export default function GachaSharedBanners({
   onCloseManual,
   onChangeManualUrl,
   onManualFetch,
+  pendingSources = [],
+  onFetchSource,
+  onIgnoreSources,
 }: GachaSharedBannersProps) {
+  const blue = TINT.blue;
   return (
     <>
-      {busy && progress && (
-        <div className="rounded-2xl border border-[var(--accent-border)] bg-white px-5 py-3.5">
-          <div className="flex items-center justify-between text-[12.5px]">
-            <span className="flex items-center gap-2 font-medium text-[var(--accent)]">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              {progress.stage}
+      {progress && (
+        <div className="shrink-0 rounded-[18px] px-5 py-3" style={{ background: blue.bg }}>
+          <div className="flex items-center justify-between text-[13px] font-semibold" style={{ color: blue.label }}>
+            <span className="flex min-w-0 items-center gap-2">
+              <Loader2 className="h-3.5 w-3.5 shrink-0 animate-spin" />
+              <span className="truncate">
+                {progress.stage}
+                {progress.pool_name ? ` · ${progress.pool_name}` : ""}
+              </span>
             </span>
-            <span className="font-mono text-[12px] text-[#78716C] tabular-nums">
-              {progress.current} / {progress.total}
+            <span className="kh-num shrink-0">
+              {progress.current}/{progress.total}
             </span>
           </div>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--accent-track)]">
-            <div
-              className="h-full rounded-full bg-[var(--accent)] transition-all duration-200"
-              style={{
-                width: `${Math.round(
-                  (progress.current / Math.max(1, progress.total)) * 100
-                )}%`,
-              }}
-            />
+          <Progress
+            className="mt-2"
+            value={progress.current / Math.max(1, progress.total)}
+            track="rgba(0,122,255,.15)"
+            height={5}
+          />
+        </div>
+      )}
+
+      {notice && (
+        <div className="shrink-0">
+          <NoticeBanner notice={notice} onDismiss={onDismissNotice} />
+        </div>
+      )}
+
+      {pendingSources.length > 0 && (
+        <div
+          className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-[18px] px-5 py-3"
+          style={{ background: blue.bg }}
+        >
+          <div className="min-w-0 text-[13px]" style={{ color: blue.ink }}>
+            发现 <strong className="kh-num">{pendingSources.length}</strong> 个未归档账号：
+            <span className="kh-num">
+              {pendingSources.map((s) => `${s.server_label} ${s.uid}`).join(" / ")}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {pendingSources.map((src) => (
+              <PillButton
+                key={`${src.region}_${src.uid}`}
+                size="sm"
+                disabled={busy}
+                onClick={() => onFetchSource?.(src)}
+              >
+                导入 {src.uid.slice(-4)}
+              </PillButton>
+            ))}
+            <PillButton size="sm" variant="plain" onClick={() => onIgnoreSources?.()}>
+              忽略
+            </PillButton>
           </div>
         </div>
       )}
 
-      <NoticeBanner notice={notice} onDismiss={onDismissNotice} />
-
-      {showManual && (
-        <div className="rounded-2xl border border-[var(--accent-border)] bg-white p-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-[13px] font-semibold text-[#1C1917]">
-              <Link2 className="h-4 w-4 text-[var(--accent)]" />
-              手动粘贴抽卡记录链接（自动识别国服 / 国际服并按 UID 归档）
-            </div>
-            <button
-              onClick={onCloseManual}
-              className="rounded-lg p-1 text-[#78716C] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)]"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-          <div className="mt-2.5 flex gap-2.5">
-            <input
-              type="text"
-              value={manualUrl}
-              onChange={(e) => onChangeManualUrl(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" && manualUrl.trim() && !busy) {
-                  onManualFetch();
-                }
-              }}
-              placeholder="https://aki-gm-resources.aki-game.com/aki/gacha/index.html#/record?svr_id=... 或国际服 oversea 链接"
-              className="flex-1 rounded-xl border border-[#E6E2DC] bg-white px-3.5 py-2 font-mono text-[12px] text-[#1C1917] outline-none transition focus:border-[var(--accent)] select-text"
-            />
-            <button
-              onClick={onManualFetch}
+      <GachaModal
+        open={showManual}
+        title="粘贴抽卡链接"
+        onClose={onCloseManual}
+        width={520}
+        footer={
+          <>
+            <PillButton variant="plain" onClick={onCloseManual}>
+              取消
+            </PillButton>
+            <PillButton
               disabled={busy || !manualUrl.trim()}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-[var(--accent)] px-4 py-2 text-[12.5px] font-semibold text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-45"
+              onClick={onManualFetch}
+              icon={busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
             >
-              {busy ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <Download className="h-3.5 w-3.5" />
-              )}
-              拉取并归档
-            </button>
-          </div>
-        </div>
-      )}
+              拉取归档
+            </PillButton>
+          </>
+        }
+      >
+        <div className="text-[13px] text-[#8E8E93]">游戏内打开「唤取记录」后复制链接，自动识别区服并按 UID 归档。</div>
+        <textarea
+          autoFocus
+          value={manualUrl}
+          onChange={(e) => onChangeManualUrl(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && !e.shiftKey && manualUrl.trim() && !busy) {
+              e.preventDefault();
+              onManualFetch();
+            }
+          }}
+          rows={3}
+          placeholder="https://aki-gm-resources.aki-game.com/aki/gacha/index.html#/record?svr_id=..."
+          className="kh-num mt-3 w-full select-text resize-none rounded-[18px] bg-[#F5F6F9] px-4 py-3 font-mono text-[12px] text-black outline-none placeholder:text-[#AEAEB2] focus:bg-[#E9F2FF]"
+        />
+      </GachaModal>
     </>
   );
 }

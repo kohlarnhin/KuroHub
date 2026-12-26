@@ -396,14 +396,14 @@ export default function App() {
             {isWuwaSettingsGroup && (
               <div className="kh-subpage-scope mx-auto w-full max-w-[1320px] space-y-4 pb-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <div className="kh-light-pill inline-flex items-center gap-1 rounded-full p-1 text-[12.5px]">
+                  <div className="inline-flex items-center rounded-full bg-[#E4E6EB] p-1 text-[13px]">
                     <button
                       type="button"
                       onClick={() => handleSelectWuwaNav("paths")}
-                      className={`rounded-full px-4 py-1.5 transition ${
+                      className={`rounded-full px-4 py-1.5 transition-colors ${
                         wuwaNav === "paths"
-                          ? "bg-gradient-to-r from-[#1D6FD6] to-[#34A4EE] font-semibold text-white shadow-sm"
-                          : "font-medium text-[#566C8A] hover:text-[#0F1F38]"
+                          ? "bg-white font-semibold text-black shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                          : "font-semibold text-[#6B6B70] hover:text-black"
                       }`}
                     >
                       路径与多渠道
@@ -411,10 +411,10 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => handleSelectWuwaNav("cache")}
-                      className={`rounded-full px-4 py-1.5 transition ${
+                      className={`rounded-full px-4 py-1.5 transition-colors ${
                         wuwaNav === "cache"
-                          ? "bg-gradient-to-r from-[#1D6FD6] to-[#34A4EE] font-semibold text-white shadow-sm"
-                          : "font-medium text-[#566C8A] hover:text-[#0F1F38]"
+                          ? "bg-white font-semibold text-black shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                          : "font-semibold text-[#6B6B70] hover:text-black"
                       }`}
                     >
                       存储与清理（{ws.volumeMetrics.shortRoot}{" "}
@@ -423,10 +423,10 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => handleSelectWuwaNav("guide")}
-                      className={`rounded-full px-4 py-1.5 transition ${
+                      className={`rounded-full px-4 py-1.5 transition-colors ${
                         wuwaNav === "guide"
-                          ? "bg-gradient-to-r from-[#1D6FD6] to-[#34A4EE] font-semibold text-white shadow-sm"
-                          : "font-medium text-[#566C8A] hover:text-[#0F1F38]"
+                          ? "bg-white font-semibold text-black shadow-[0_1px_3px_rgba(0,0,0,0.08)]"
+                          : "font-semibold text-[#6B6B70] hover:text-black"
                       }`}
                     >
                       使用指南
@@ -531,17 +531,17 @@ export default function App() {
         <div
           onMouseEnter={() => setUpdateToastHovered(true)}
           onMouseLeave={() => setUpdateToastHovered(false)}
-          className={`kh-glass-card fixed right-6 z-50 flex w-[356px] items-start gap-3 rounded-2xl p-4 ring-1 ring-[#1F74DC]/45 ${
+          className={`kh-widget fixed right-6 z-50 flex w-[356px] items-start gap-3 rounded-[22px] bg-white p-4 ${
             reminderToast ? "bottom-[146px]" : "bottom-5"
           }`}
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1D6FD6] to-[#3FB8F4] text-white shadow-sm">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#007AFF] text-white">
             <Sparkles className="h-[18px] w-[18px]" />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center justify-between gap-2">
               <span className="truncate text-[13px] font-bold text-[#0E2240]">
-                发现 KuroHub 新版本 v{updateCheckResult.latest_version}
+                发现新{updateCheckResult.is_preview ? "预览版" : "版本"} v{updateCheckResult.latest_version}
               </span>
               <button
                 type="button"
@@ -552,15 +552,15 @@ export default function App() {
               </button>
             </div>
             <p className="mt-1 text-[12px] leading-relaxed text-[#4E6684]">
-              当前版本 v{updateCheckResult.current_version}，可前往「关于」一键下载并原地完成更新。
+              当前 v{updateCheckResult.current_version}，在「关于」里一键更新。
             </p>
             <div className="mt-2 flex items-center justify-end">
               <button
                 type="button"
                 onClick={handleOpenAbout}
-                className="text-[12px] font-bold text-[#1F74DC] hover:underline"
+                className="rounded-full bg-[#E9F2FF] px-3.5 py-1.5 text-[12px] font-semibold text-[#007AFF] transition-colors hover:bg-[#DCEBFF]"
               >
-                前往查看并更新 →
+                去更新
               </button>
             </div>
           </div>
@@ -572,9 +572,9 @@ export default function App() {
         <div
           onMouseEnter={() => setReminderToastHovered(true)}
           onMouseLeave={() => setReminderToastHovered(false)}
-          className="kh-glass-card fixed bottom-5 right-6 z-50 flex w-[360px] items-start gap-3 rounded-2xl p-4 ring-1 ring-[#2993EC]/50"
+          className="kh-widget fixed bottom-5 right-6 z-50 flex w-[360px] items-start gap-3 rounded-[22px] bg-white p-4"
         >
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1D6FD6] to-[#3FB8F4] text-white shadow-sm">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[11px] bg-[#007AFF] text-white">
             <BellRing className="h-[18px] w-[18px]" />
           </span>
           <div className="min-w-0 flex-1">
@@ -607,9 +607,9 @@ export default function App() {
                   setGame("pgr");
                   setPgrNav("pgr_calendar");
                 }}
-                className="text-[11.5px] font-semibold text-[#1F74DC] hover:underline"
+                className="rounded-full bg-[#E9F2FF] px-3.5 py-1.5 text-[12px] font-semibold text-[#007AFF] transition-colors hover:bg-[#DCEBFF]"
               >
-                查看战双周期 →
+                查看周期
               </button>
             </div>
           </div>

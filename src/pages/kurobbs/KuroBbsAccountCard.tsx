@@ -11,6 +11,14 @@ import {
   RotateCcw,
   Trash2,
 } from "lucide-react";
+import {
+  Badge,
+  IOS,
+  PillButton,
+  Progress,
+  RoleAvatar,
+  Tile,
+} from "../../components/ui/ios";
 import type {
   KuroBbsAccountPatch,
   KuroBbsAccountView,
@@ -32,27 +40,33 @@ interface KuroBbsAccountCardProps {
   onDelete: () => void;
 }
 
-function TogglePill({
+/** 卡内小号 iOS 开关 */
+function MiniSwitch({
   checked,
   disabled,
   onChange,
+  label,
 }: {
   checked: boolean;
   disabled?: boolean;
   onChange: (next: boolean) => void;
+  label?: string;
 }) {
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
       disabled={disabled}
       onClick={() => onChange(!checked)}
-      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${
-        checked ? "bg-[#1F74DC]" : "bg-[#D5E3F2]"
-      } ${disabled ? "cursor-not-allowed opacity-40" : "cursor-pointer"}`}
+      className={`relative h-[24px] w-[40px] shrink-0 rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+        checked ? "bg-[#34C759]" : "bg-[#E4E4E9]"
+      }`}
     >
       <span
-        className={`inline-block h-3.5 w-3.5 rounded-full bg-white shadow-sm transition-transform ${
-          checked ? "translate-x-[18px]" : "translate-x-[3px]"
+        className={`absolute top-[2px] h-[20px] w-[20px] rounded-full bg-white shadow-[0_2px_4px_rgba(0,0,0,0.15)] transition-[left] ${
+          checked ? "left-[18px]" : "left-[2px]"
         }`}
       />
     </button>
@@ -61,37 +75,116 @@ function TogglePill({
 
 function roleStatusBadge(role: KuroBbsRole, today: string, gameOn: boolean) {
   if (!gameOn || !role.enabled_signin) {
-    return (
-      <span className="rounded-md bg-[#F2F6FB] px-1.5 py-0.5 text-[10.5px] font-medium text-[#8297B2]">
-        不签
-      </span>
-    );
+    return <Badge tone="gray">不签</Badge>;
   }
   if (
     role.last_signin_date === today &&
     (role.last_signin_status === "ok" || role.last_signin_status === "already")
   ) {
     return (
-      <span className="inline-flex items-center gap-0.5 rounded-md bg-[#E6F7F0] px-1.5 py-0.5 text-[10.5px] font-semibold text-[#15803D]">
-        <Check className="h-2.5 w-2.5 stroke-[3]" />
+      <Badge tone="green">
+        <Check className="mr-0.5 h-2.5 w-2.5 stroke-[3]" />
         已签
-      </span>
+      </Badge>
     );
   }
   if (role.last_signin_status === "error") {
     return (
-      <span
-        className="rounded-md bg-[#FDECEF] px-1.5 py-0.5 text-[10.5px] font-semibold text-[#C43E57]"
-        title={role.last_signin_msg}
-      >
-        失败
+      <span title={role.last_signin_msg}>
+        <Badge tone="red">失败</Badge>
       </span>
     );
   }
+  return <Badge tone="blue">待签</Badge>;
+}
+
+function GameSection({
+  name,
+  dot,
+  roles,
+  gameOn,
+  today,
+  tokenInvalid,
+  onToggleGame,
+  onToggleRole,
+  onInspectRole,
+}: {
+  name: string;
+  dot: string;
+  roles: KuroBbsRole[];
+  gameOn: boolean;
+  today: string;
+  tokenInvalid: boolean;
+  onToggleGame: (next: boolean) => void;
+  onToggleRole: (r: KuroBbsRole) => void;
+  onInspectRole: (r: KuroBbsRole) => void;
+}) {
   return (
-    <span className="rounded-md bg-[#EAF4FF] px-1.5 py-0.5 text-[10.5px] font-semibold text-[#1E68C8]">
-      待签
-    </span>
+    <Tile className="p-3">
+      <div className="flex items-center justify-between gap-2 px-0.5">
+        <div className="flex min-w-0 items-center gap-2">
+          <span className="h-2 w-2 shrink-0 rounded-full" style={{ background: dot }} />
+          <span className="text-[14px] font-semibold text-black">{name}</span>
+          {roles.length === 0 && <span className="text-[12px] text-[#8E8E93]">未绑定角色</span>}
+        </div>
+        <MiniSwitch
+          label={`${name}签到`}
+          checked={gameOn && roles.length > 0}
+          disabled={roles.length === 0}
+          onChange={onToggleGame}
+        />
+      </div>
+
+      {roles.length > 0 && (
+        <div className="mt-2 space-y-1.5">
+          {roles.map((r) => {
+            const on = gameOn && r.enabled_signin;
+            return (
+              <div
+                key={`${r.game_id}-${r.role_id}`}
+                className="flex items-center gap-2.5 rounded-[14px] bg-white px-2.5 py-2"
+              >
+                <RoleAvatar id={r.role_id} name={r.role_name || "?"} size={32} />
+                <button
+                  type="button"
+                  disabled={!gameOn}
+                  onClick={() => onToggleRole(r)}
+                  className="min-w-0 flex-1 text-left disabled:cursor-not-allowed"
+                  title="点击单独开关该角色签到"
+                >
+                  <div
+                    className={`truncate text-[13px] font-semibold ${
+                      on ? "text-black" : "text-[#AEAEB2] line-through"
+                    }`}
+                  >
+                    {r.role_name || `UID ${r.role_id}`}
+                  </div>
+                  <div className="kh-num truncate text-[11.5px] text-[#8E8E93]">
+                    {r.role_level !== null ? `Lv.${r.role_level} · ` : ""}
+                    {r.server_name || "官服"}
+                  </div>
+                </button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  {roleStatusBadge(r, today, gameOn)}
+                  {!tokenInvalid && (
+                    <PillButton
+                      size="sm"
+                      variant="tinted"
+                      className="px-2.5 py-1"
+                      icon={<BarChart3 className="h-3 w-3" />}
+                      onClick={() => onInspectRole(r)}
+                      title="按需查询该角色数据"
+                    >
+                      数据
+                    </PillButton>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </Tile>
   );
 }
 
@@ -112,6 +205,7 @@ export default function KuroBbsAccountCard({
   const [editingRemark, setEditingRemark] = useState(false);
   const [remarkDraft, setRemarkDraft] = useState(account.remark || "");
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [headBroken, setHeadBroken] = useState(false);
 
   const wuwaRoles = account.roles.filter((r) => r.game_id === 3);
   const pgrRoles = account.roles.filter((r) => r.game_id === 2);
@@ -125,11 +219,10 @@ export default function KuroBbsAccountCard({
     account.remark.trim().length > 0 &&
     account.user_name.trim().length > 0 &&
     account.remark.trim() !== account.user_name.trim();
-  const avatarChar = Array.from(title)[0]?.toUpperCase() || "库";
 
   const bbsDoneToday = account.last_bbs_signin_date === today;
 
-  // 本账号今日签到进度（直接内嵌到账号卡片内）
+  // 本账号今日签到进度
   const progress = useMemo(() => {
     let total = 0;
     let done = 0;
@@ -150,384 +243,232 @@ export default function KuroBbsAccountCard({
         done += 1;
       }
     }
-    const pct = total > 0 ? Math.round((done / total) * 100) : 0;
-    return { total, done, pct, allDone: total > 0 && done >= total };
+    return { total, done, allDone: total > 0 && done >= total };
   }, [account, today, bbsDoneToday]);
+
+  const toggleRole = (r: KuroBbsRole) =>
+    onUpdate({
+      toggle_role_game_id: r.game_id,
+      toggle_role_id: r.role_id,
+      toggle_role_enabled: !r.enabled_signin,
+    });
+
+  const saveRemark = () => {
+    onUpdate({ remark: remarkDraft });
+    setEditingRemark(false);
+  };
 
   return (
     <div
-      className={`kh-glass-card group flex h-full flex-col justify-between rounded-[20px] p-5 transition ${
-        account.token_invalid ? "ring-1 ring-rose-300" : ""
-      } ${
-        canReorder && !editingRemark && !isFloatingOverlay
-          ? "cursor-grab active:cursor-grabbing"
-          : ""
-      } ${isHolding ? "ring-2 ring-[#2993EC]/55" : ""}`}
+      className={`kh-widget flex h-full flex-col rounded-[26px] bg-white p-5 ${
+        canReorder && !editingRemark && !isFloatingOverlay ? "cursor-grab active:cursor-grabbing" : ""
+      } ${isHolding ? "ring-2 ring-[#007AFF]/40" : ""}`}
     >
-      <div>
-        {/* 头部：库街区身份名片 + 快捷编辑/删除 */}
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-3">
-            {account.head_url ? (
-              <img
-                src={account.head_url}
-                alt={title}
-                className="h-10 w-10 shrink-0 rounded-full border border-[#CBE0F7] object-cover"
-              />
-            ) : (
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#1D6FD6] to-[#3FB8F4] text-[15px] font-bold text-white shadow-sm">
-                {avatarChar}
-              </div>
-            )}
-
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="truncate text-[15px] font-bold text-[#0F1F38]">
-                  {title}
-                </span>
-                {showOrigName && (
-                  <span className="truncate text-[11.5px] text-[#8297B2]">
-                    ({account.user_name})
-                  </span>
-                )}
-                {account.token_invalid && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#FDECEF] px-2 py-0.5 text-[10.5px] font-semibold text-[#C43E57]">
-                    <AlertTriangle className="h-2.5 w-2.5" />
-                    登录过期
-                  </span>
-                )}
-              </div>
-
-              <div className="mt-0.5 flex flex-wrap items-center gap-2 font-mono text-[11.5px] text-[#6B819E]">
-                {account.mobile_masked && <span>{account.mobile_masked}</span>}
-                <span>ID {account.user_id}</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-0.5">
-            {canReorder && !editingRemark && (
-              <span
-                className="flex items-center justify-center rounded-lg p-1 text-[#9CB2CE] transition group-hover:text-[#1F74DC]"
-                title="长按卡片拖动排序"
-              >
-                <GripVertical className="h-3.5 w-3.5" />
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={() => {
-                setRemarkDraft(account.remark || "");
-                setEditingRemark((v) => !v);
-              }}
-              className="rounded-lg p-1.5 text-[#7D94B2] transition hover:bg-[#EAF4FF] hover:text-[#1F74DC]"
-              title="修改备注"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </button>
-            {confirmDelete ? (
-              <button
-                type="button"
-                onClick={() => {
-                  setConfirmDelete(false);
-                  onDelete();
-                }}
-                onMouseLeave={() => setConfirmDelete(false)}
-                className="rounded-lg bg-rose-500 px-2 py-1 text-[11px] font-semibold text-white transition hover:bg-rose-600"
-              >
-                确认删除
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setConfirmDelete(true)}
-                className="rounded-lg p-1.5 text-[#7D94B2] transition hover:bg-rose-50 hover:text-rose-500"
-                title="移除此库街区账号"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* 备注原地编辑 */}
-        {editingRemark && (
-          <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#C5DFF9] bg-[#F2F8FF] p-2.5">
-            <input
-              autoFocus
-              value={remarkDraft}
-              onChange={(e) => setRemarkDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") {
-                  onUpdate({ remark: remarkDraft });
-                  setEditingRemark(false);
-                }
-                if (e.key === "Escape") setEditingRemark(false);
-              }}
-              placeholder="输入备注（如：鸣潮主号 / 战双专号）"
-              className="min-w-0 flex-1 rounded-lg border border-[#C5DFF9] bg-white px-2.5 py-1 text-[12px] text-[#0F1F38] outline-none focus:border-[#1F74DC] select-text"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                onUpdate({ remark: remarkDraft });
-                setEditingRemark(false);
-              }}
-              className="kh-azure-btn rounded-lg px-2.5 py-1 text-[11.5px] font-semibold"
-            >
-              保存
-            </button>
-          </div>
+      {/* 头部 */}
+      <div className="flex items-start gap-3.5">
+        {account.head_url && !headBroken ? (
+          <img
+            src={account.head_url}
+            alt={title}
+            draggable={false}
+            onError={() => setHeadBroken(true)}
+            className="h-[52px] w-[52px] shrink-0 rounded-full bg-[#E9EEF5] object-cover"
+          />
+        ) : (
+          <RoleAvatar name={title} size={52} />
         )}
 
-        {/* 本账号今日签到进度条（直接内嵌在卡片中） */}
-        <div className="mt-3.5 rounded-xl border border-[#E2EEF9] bg-[#F4F9FF]/90 px-3 py-2">
-          <div className="flex items-center justify-between text-[11.5px]">
-            <span className="font-semibold text-[#3C5370]">
-              今日签到进度
-            </span>
-            {progress.total === 0 ? (
-              <span className="text-[#8DA2BD]">未勾选签到项</span>
-            ) : progress.allDone ? (
-              <span className="inline-flex items-center gap-1 font-mono font-bold text-[#15803D]">
-                <Check className="h-3 w-3 stroke-[3]" />
-                {progress.done}/{progress.total} 全部完成
-              </span>
-            ) : (
-              <span className="font-mono font-bold text-[#1F74DC]">
-                {progress.done}/{progress.total} 已完成
-              </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[17px] font-bold text-black">{title}</span>
+            {account.token_invalid && (
+              <Badge tone="red" solid className="shrink-0">
+                <AlertTriangle className="mr-0.5 h-2.5 w-2.5" />
+                登录过期
+              </Badge>
             )}
           </div>
-          <div className="mt-1.5 h-[5px] w-full overflow-hidden rounded-full bg-[#E1EEFB]">
-            <div
-              className={`h-full rounded-full transition-all duration-500 ${
-                progress.allDone ? "bg-[#19B27B]" : "kh-glow-bar"
-              }`}
-              style={{ width: `${progress.pct}%` }}
-            />
+          {showOrigName && (
+            <div className="mt-0.5 truncate text-[12px] text-[#8E8E93]">{account.user_name}</div>
+          )}
+          <div className="kh-num mt-0.5 truncate text-[12.5px] text-[#8E8E93]">
+            {account.mobile_masked ? `${account.mobile_masked} · ` : ""}ID {account.user_id}
           </div>
         </div>
 
-        {/* 按游戏独立选择签到开关 + 每角色按需「查看数据」按钮 */}
-        <div className="mt-3 space-y-2.5 rounded-2xl border border-[#E2EEF9] bg-[#F8FBFF]/85 p-3">
-          {/* 1. 鸣潮 */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-[#1F74DC]" />
-                <span className="text-[12.5px] font-bold text-[#0F1F38]">
-                  鸣潮签到
-                </span>
-                {wuwaRoles.length === 0 && (
-                  <span className="text-[11px] text-[#8DA2BD]">未绑定角色</span>
-                )}
-              </div>
-              <TogglePill
-                checked={account.signin_wuwa && wuwaRoles.length > 0}
-                disabled={wuwaRoles.length === 0}
-                onChange={(next) => onUpdate({ signin_wuwa: next })}
-              />
-            </div>
-
-            {wuwaRoles.length > 0 && (
-              <div className="space-y-1.5 pl-3.5">
-                {wuwaRoles.map((r) => (
-                  <div
-                    key={`wuwa-${r.role_id}`}
-                    className="flex items-center justify-between gap-2 text-[11.5px]"
-                  >
-                    <button
-                      type="button"
-                      disabled={!account.signin_wuwa}
-                      onClick={() =>
-                        onUpdate({
-                          toggle_role_game_id: r.game_id,
-                          toggle_role_id: r.role_id,
-                          toggle_role_enabled: !r.enabled_signin,
-                        })
-                      }
-                      className={`flex min-w-0 items-center gap-1.5 text-left transition ${
-                        account.signin_wuwa && r.enabled_signin
-                          ? "text-[#2E486B]"
-                          : "text-[#94A8C2] line-through"
-                      }`}
-                      title="点击可单独开关该角色签到"
-                    >
-                      <span className="truncate font-medium">
-                        {r.role_name || `UID ${r.role_id}`}
-                      </span>
-                      {r.role_level !== null && (
-                        <span className="shrink-0 font-mono text-[10.5px] text-[#6B819E]">
-                          Lv.{r.role_level}
-                        </span>
-                      )}
-                    </button>
-
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      {roleStatusBadge(r, today, account.signin_wuwa)}
-                      {!account.token_invalid && (
-                        <button
-                          type="button"
-                          onClick={() => onInspectRole(r)}
-                          className="inline-flex items-center gap-0.5 rounded-md border border-[#C6E1FA] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#1B68C9] transition hover:border-[#1F74DC] hover:bg-[#EAF4FF]"
-                          title="按需请求查看该角色的波片、深塔/海墟与版本星声资源"
-                        >
-                          <BarChart3 className="h-3 w-3" />
-                          数据
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="h-[1px] bg-[#E8F1FA]" />
-
-          {/* 2. 战双帕弥什 */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex min-w-0 items-center gap-2">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-[#38B2AC]" />
-                <span className="text-[12.5px] font-bold text-[#0F1F38]">
-                  战双签到
-                </span>
-                {pgrRoles.length === 0 && (
-                  <span className="text-[11px] text-[#8DA2BD]">未绑定角色</span>
-                )}
-              </div>
-              <TogglePill
-                checked={account.signin_pgr && pgrRoles.length > 0}
-                disabled={pgrRoles.length === 0}
-                onChange={(next) => onUpdate({ signin_pgr: next })}
-              />
-            </div>
-
-            {pgrRoles.length > 0 && (
-              <div className="space-y-1.5 pl-3.5">
-                {pgrRoles.map((r) => (
-                  <div
-                    key={`pgr-${r.role_id}`}
-                    className="flex items-center justify-between gap-2 text-[11.5px]"
-                  >
-                    <button
-                      type="button"
-                      disabled={!account.signin_pgr}
-                      onClick={() =>
-                        onUpdate({
-                          toggle_role_game_id: r.game_id,
-                          toggle_role_id: r.role_id,
-                          toggle_role_enabled: !r.enabled_signin,
-                        })
-                      }
-                      className={`flex min-w-0 items-center gap-1.5 text-left transition ${
-                        account.signin_pgr && r.enabled_signin
-                          ? "text-[#2E486B]"
-                          : "text-[#94A8C2] line-through"
-                      }`}
-                      title="点击可单独开关该角色签到"
-                    >
-                      <span className="truncate font-medium">
-                        {r.role_name || `UID ${r.role_id}`}
-                      </span>
-                      {r.role_level !== null && (
-                        <span className="shrink-0 font-mono text-[10.5px] text-[#6B819E]">
-                          Lv.{r.role_level}
-                        </span>
-                      )}
-                    </button>
-
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      {roleStatusBadge(r, today, account.signin_pgr)}
-                      {!account.token_invalid && (
-                        <button
-                          type="button"
-                          onClick={() => onInspectRole(r)}
-                          className="inline-flex items-center gap-0.5 rounded-md border border-[#C6E1FA] bg-white px-2 py-0.5 text-[10.5px] font-semibold text-[#1B68C9] transition hover:border-[#1F74DC] hover:bg-[#EAF4FF]"
-                          title="按需请求查看该指挥官的血清、囚笼/战区/历战映射进度"
-                        >
-                          <BarChart3 className="h-3 w-3" />
-                          数据
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="h-[1px] bg-[#E8F1FA]" />
-
-          {/* 3. 库街区社区签到 */}
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 shrink-0 rounded-full bg-[#D69E2E]" />
-              <span className="text-[12.5px] font-semibold text-[#2E486B]">
-                库街区社区签到
-              </span>
-              {account.signin_bbs && bbsDoneToday && (
-                <span className="inline-flex items-center gap-0.5 rounded-md bg-[#E6F7F0] px-1.5 py-0.5 text-[10.5px] font-semibold text-[#15803D]">
-                  <Check className="h-2.5 w-2.5 stroke-[3]" />
-                  已签
-                </span>
-              )}
-            </div>
-            <TogglePill
-              checked={account.signin_bbs}
-              onChange={(next) => onUpdate({ signin_bbs: next })}
-            />
-          </div>
+        <div className="flex shrink-0 items-center gap-1.5">
+          {canReorder && !editingRemark && (
+            <span className="flex h-8 w-6 items-center justify-center text-[#C7C7CC]" title="长按卡片拖动排序">
+              <GripVertical className="h-4 w-4" />
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setRemarkDraft(account.remark || "");
+              setEditingRemark((v) => !v);
+            }}
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F2F2F7] text-[#8E8E93] transition-colors hover:bg-[#E8E8ED] hover:text-black"
+            title="修改备注"
+          >
+            <Pencil className="h-3.5 w-3.5" />
+          </button>
+          {confirmDelete ? (
+            <button
+              type="button"
+              onClick={() => {
+                setConfirmDelete(false);
+                onDelete();
+              }}
+              onMouseLeave={() => setConfirmDelete(false)}
+              className="h-8 rounded-full bg-[#FF3B30] px-3 text-[12px] font-semibold text-white transition-colors hover:bg-[#E0342A]"
+            >
+              确认删除
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setConfirmDelete(true)}
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F2F2F7] text-[#8E8E93] transition-colors hover:bg-[#FFF0EE] hover:text-[#FF3B30]"
+              title="移除此库街区账号"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       </div>
 
-      {/* 底部：自动签到开关 + 单账号操作 */}
-      <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#E6EFF8] pt-3">
-        <label className="inline-flex cursor-pointer items-center gap-2 text-[12px] font-medium text-[#526784]">
-          <TogglePill
+      {/* 备注编辑 */}
+      {editingRemark && (
+        <Tile className="mt-3.5 flex items-center gap-2 p-2.5">
+          <input
+            autoFocus
+            value={remarkDraft}
+            onChange={(e) => setRemarkDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") saveRemark();
+              if (e.key === "Escape") setEditingRemark(false);
+            }}
+            placeholder="备注（如：鸣潮主号 / 战双专号）"
+            className="min-w-0 flex-1 rounded-full bg-white px-4 py-2 text-[13px] text-black outline-none placeholder:text-[#AEAEB2] focus:ring-2 focus:ring-[#007AFF]/30 select-text"
+          />
+          <PillButton size="sm" variant="plain" onClick={() => setEditingRemark(false)}>
+            取消
+          </PillButton>
+          <PillButton size="sm" onClick={saveRemark}>
+            保存
+          </PillButton>
+        </Tile>
+      )}
+
+      {/* 今日进度 */}
+      <Tile className="mt-3.5 px-3.5 py-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-[12px] text-[#8E8E93]">今日签到</span>
+          {progress.total === 0 ? (
+            <span className="text-[12px] text-[#8E8E93]">未勾选签到项</span>
+          ) : (
+            <span
+              className="kh-num text-[15px] font-bold"
+              style={{ color: progress.allDone ? "#1F9D45" : IOS.blue }}
+            >
+              {progress.done}/{progress.total}
+              <span className="ml-1 text-[12px] font-semibold">
+                {progress.allDone ? "全部完成" : "已签"}
+              </span>
+            </span>
+          )}
+        </div>
+        <Progress
+          className="mt-2"
+          value={progress.total > 0 ? progress.done / progress.total : 0}
+          color={progress.allDone ? IOS.green : IOS.blue}
+        />
+      </Tile>
+
+      {/* 分游戏签到与角色 */}
+      <div className="mt-2.5 space-y-2.5">
+        <GameSection
+          name="鸣潮"
+          dot={IOS.blue}
+          roles={wuwaRoles}
+          gameOn={account.signin_wuwa}
+          today={today}
+          tokenInvalid={account.token_invalid}
+          onToggleGame={(next) => onUpdate({ signin_wuwa: next })}
+          onToggleRole={toggleRole}
+          onInspectRole={onInspectRole}
+        />
+        <GameSection
+          name="战双"
+          dot="#30B0C7"
+          roles={pgrRoles}
+          gameOn={account.signin_pgr}
+          today={today}
+          tokenInvalid={account.token_invalid}
+          onToggleGame={(next) => onUpdate({ signin_pgr: next })}
+          onToggleRole={toggleRole}
+          onInspectRole={onInspectRole}
+        />
+        <Tile className="flex items-center justify-between gap-2 px-3.5 py-3">
+          <div className="flex items-center gap-2">
+            <span className="h-2 w-2 shrink-0 rounded-full bg-[#FF9500]" />
+            <span className="text-[14px] font-semibold text-black">社区签到</span>
+            {account.signin_bbs && bbsDoneToday && (
+              <Badge tone="green">
+                <Check className="mr-0.5 h-2.5 w-2.5 stroke-[3]" />
+                已签
+              </Badge>
+            )}
+          </div>
+          <MiniSwitch
+            label="库街区社区签到"
+            checked={account.signin_bbs}
+            onChange={(next) => onUpdate({ signin_bbs: next })}
+          />
+        </Tile>
+      </div>
+
+      {/* 底部 */}
+      <div className="mt-auto flex items-center justify-between gap-2 pt-4">
+        <label className="inline-flex cursor-pointer items-center gap-2 text-[13px] font-medium text-[#3A3A3C]">
+          <MiniSwitch
+            label="自动签到"
             checked={account.auto_signin}
             onChange={(next) => onUpdate({ auto_signin: next })}
           />
-          <span>自动签到</span>
+          自动签到
         </label>
 
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {account.token_invalid ? (
-            <button
-              type="button"
-              onClick={onRelogin}
-              className="kh-azure-btn inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-semibold"
-            >
-              <RotateCcw className="h-3 w-3" />
+            <PillButton icon={<RotateCcw className="h-3.5 w-3.5" />} onClick={onRelogin}>
               重新登录
-            </button>
+            </PillButton>
           ) : (
             <>
-              <button
-                type="button"
+              <PillButton
+                variant="tinted"
                 disabled={busy}
+                icon={<RefreshCw className={`h-3.5 w-3.5 ${busy ? "animate-spin" : ""}`} />}
                 onClick={onRefreshRoles}
-                className="inline-flex items-center gap-1 rounded-xl border border-[#CBE0F7] bg-white px-2.5 py-1.5 text-[11.5px] font-medium text-[#526784] transition hover:border-[#1F74DC] hover:text-[#1F74DC] disabled:opacity-45"
-                title="重新拉取该手机号绑定的鸣潮/战双角色"
+                title="重新拉取绑定的鸣潮/战双角色"
               >
-                <RefreshCw className={`h-3 w-3 ${busy ? "animate-spin" : ""}`} />
-                角色
-              </button>
-              <button
-                type="button"
+                刷新角色
+              </PillButton>
+              <PillButton
                 disabled={busy}
+                icon={
+                  busy ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <CalendarCheck2 className="h-3.5 w-3.5" />
+                  )
+                }
                 onClick={onCheckin}
-                className="kh-azure-btn inline-flex items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-semibold disabled:opacity-50"
               >
-                {busy ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : (
-                  <CalendarCheck2 className="h-3.5 w-3.5" />
-                )}
                 立即签到
-              </button>
+              </PillButton>
             </>
           )}
         </div>

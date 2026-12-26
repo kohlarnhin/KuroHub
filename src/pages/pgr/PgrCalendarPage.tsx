@@ -1,15 +1,24 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import {
-  CheckCircle2,
-  Loader2,
-  RefreshCw,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
+import { CheckCircle2, Loader2, RefreshCw, RotateCcw } from "lucide-react";
 import ConfirmDialog from "../../components/common/ConfirmDialog";
 import NoticeBanner from "../../components/common/NoticeBanner";
-import { useGsapStagger } from "../../hooks/useGsapReveal";
+import {
+  Badge,
+  BigNumber,
+  EmptyState,
+  HeroWidget,
+  IOS,
+  PageHeader,
+  PillButton,
+  Progress,
+  RoleAvatar,
+  TINT,
+  TintWidget,
+  Widget,
+  WidgetHeader,
+  type Tone,
+} from "../../components/ui/ios";
 import type {
   BannerNotice,
   CalendarEvent,
@@ -85,24 +94,39 @@ function shortSpan(start: string, end: string): string {
   return s || e || "长期开放";
 }
 
-function pgrCycleEnglish(id: string): string {
-  if (id === "ppc") return "PHANTOM PAIN CAGE";
-  if (id === "warzone") return "WAR ZONE";
-  if (id === "clash") return "CLASH REFLECTION";
-  return "NORMAN REVIVAL";
+const CYCLE_TONES: Tone[] = ["blue", "orange", "green"];
+
+/** 卡池/活动缩略图：数据自带图标直接用，否则首字兜底 */
+function ThumbAvatar({ src, name, size = 44 }: { src?: string; name: string; size?: number }) {
+  const [broken, setBroken] = useState(false);
+  if (src && !broken) {
+    return (
+      <img
+        src={src}
+        alt={name}
+        title={name}
+        loading="lazy"
+        draggable={false}
+        onError={() => setBroken(true)}
+        className="shrink-0 rounded-full bg-[#E9EEF5] object-cover object-top"
+        style={{ width: size, height: size }}
+      />
+    );
+  }
+  return <RoleAvatar name={name} size={size} />;
 }
 
 function PgrCycleCard({
   cycle,
   nowUnix,
-  dark,
+  tone,
   accounts,
   onRequestComplete,
   onUndoDone,
 }: {
   cycle: PgrEndgameCycle;
   nowUnix: number;
-  dark: boolean;
+  tone: Tone;
   accounts: { key: string; label: string }[];
   onRequestComplete: (
     cycleKey: string,
@@ -112,12 +136,10 @@ function PgrCycleCard({
   ) => void;
   onUndoDone: (cycleKey: string, uid: string) => void;
 }) {
+  const t = TINT[tone];
   const rem = splitRemaining(cycle.end_unix, nowUnix);
   const total = Math.max(86400, cycle.end_unix - cycle.start_unix);
-  const ratio = Math.min(0.96, Math.max(0.08, rem.diff / total));
-  const r = 42;
-  const c = 2 * Math.PI * r;
-  const offset = c * (1 - ratio);
+  const elapsedRatio = Math.min(1, Math.max(0, 1 - rem.diff / total));
   const doneSet = new Set(cycle.completed_accounts);
   const pendingAccounts = accounts.filter((a) => !doneSet.has(a.key));
   const doneCount = accounts.length - pendingAccounts.length;
@@ -126,127 +148,100 @@ function PgrCycleCard({
     .find((k) => accounts.some((a) => a.key === k));
 
   return (
-    <div
-      className={`gsap-reveal flex flex-col justify-between rounded-[22px] p-5 text-[#0F1F38] ${
-        dark ? "kh-glass-accent" : "kh-glass-card"
-      }`}
-    >
+    <TintWidget tone={tone} className="flex min-w-0 flex-col p-5">
       <div className="flex items-start justify-between gap-2">
-        <div>
-          <div
-            className={`font-mono text-[10px] font-semibold tracking-[0.15em] ${
-              dark ? "text-[#4C7EB8]" : "text-[#8396B0]"
-            }`}
-          >
-            {pgrCycleEnglish(cycle.id)}
-          </div>
-          <h2 className="mt-0.5 text-[17px] font-bold text-[#0F1F38]">
+        <div className="min-w-0">
+          <div className="truncate text-[15px] font-bold" style={{ color: t.ink }}>
             {cycle.name}
-          </h2>
+          </div>
+          {cycle.subtitle && (
+            <div className="mt-0.5 truncate text-[12px]" style={{ color: t.label }}>
+              {cycle.subtitle}
+            </div>
+          )}
         </div>
-
         {cycle.buff_title && (
-          <span className="rounded-full border border-[#C6E1FA] bg-white/90 px-2.5 py-0.5 text-[10.5px] font-semibold text-[#1E68C8]">
+          <span
+            className="max-w-[45%] shrink-0 truncate rounded-full bg-white/80 px-2 py-0.5 text-[11px] font-bold"
+            style={{ color: t.label }}
+            title={cycle.buff_title}
+          >
             {cycle.buff_title}
           </span>
         )}
       </div>
 
-      <div className="mt-3.5 flex items-center gap-5">
-        <div className="relative h-[98px] w-[98px] shrink-0">
-          <svg className="h-full w-full -rotate-90" viewBox="0 0 104 104">
-            <circle
-              cx="52"
-              cy="52"
-              r={r}
-              fill="none"
-              stroke={dark ? "#D6E8FA" : "#E6EFF8"}
-              strokeWidth="8.5"
-            />
-            <circle
-              cx="52"
-              cy="52"
-              r={r}
-              fill="none"
-              stroke={dark ? "#1E6FD6" : "#2D8EEB"}
-              strokeWidth="8.5"
-              strokeLinecap="round"
-              strokeDasharray={c}
-              strokeDashoffset={offset}
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="font-mono text-[25px] font-bold leading-none text-[#0F1F38]">
-              {rem.days}
-            </span>
-            <span className="mt-1 font-mono text-[10px] text-[#7D94B2]">
-              天 {rem.hours} 时
-            </span>
-          </div>
+      <div className="mt-3 flex items-end justify-between gap-2">
+        <div className="flex items-baseline gap-1.5" style={{ color: t.ink }}>
+          <BigNumber value={rem.days} unit="天" size={36} />
+          <BigNumber value={rem.hours} unit="时" size={20} />
         </div>
-
-        <div className="min-w-0 flex-1 space-y-2">
-          <div className="truncate text-[11.5px] text-[#6B819E]">
-            {cycle.subtitle}
+        {cycle.boss_icons && cycle.boss_icons.length > 0 && (
+          <div className="flex -space-x-2">
+            {cycle.boss_icons.slice(0, 4).map((b, i) => (
+              <img
+                key={`${b.entry_id}-${i}`}
+                src={b.img_url}
+                alt={b.tier}
+                title={b.tier}
+                className="h-8 w-8 rounded-full bg-white object-cover ring-2 ring-white"
+              />
+            ))}
           </div>
-
-          {cycle.boss_icons && cycle.boss_icons.length > 0 && (
-            <div className="flex items-center gap-1.5">
-              {cycle.boss_icons.slice(0, 5).map((b, i) => (
-                <img
-                  key={`${b.entry_id}-${i}`}
-                  src={b.img_url}
-                  alt={b.tier}
-                  title={b.tier}
-                  className="h-7 w-7 rounded-lg border border-[#D4E6FA] object-cover"
-                />
-              ))}
-            </div>
-          )}
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {pendingAccounts.length > 0 ? (
-              pendingAccounts.map((acc) => (
-                <button
-                  key={acc.key}
-                  type="button"
-                  onClick={() =>
-                    onRequestComplete(cycle.cycle_key, cycle.name, acc.key, acc.label)
-                  }
-                  title={`点击标记「${acc.label}」本期已完成`}
-                  className="inline-flex items-center rounded-full border border-[#CBE0F7] bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-[#4C6484] transition hover:border-[#1F74DC] hover:bg-[#EAF4FF] hover:text-[#1F74DC]"
-                >
-                  <span>{acc.label}</span>
-                </button>
-              ))
-            ) : (
-              <span className="inline-flex items-center gap-1 rounded-full border border-[#CBEBD9] bg-[#EFFBF4] px-2.5 py-0.5 text-[11px] font-semibold text-[#168A5B]">
-                <CheckCircle2 className="h-3 w-3 shrink-0" />
-                <span>本期已完成 ({doneCount}/{accounts.length})</span>
-              </span>
-            )}
-            {lastDoneKey && (
-              <button
-                type="button"
-                onClick={() => onUndoDone(cycle.cycle_key, lastDoneKey)}
-                className="rounded-full p-1 text-[#8BA4C2] transition hover:bg-[#EAF4FF] hover:text-[#1F74DC]"
-                title="误点？撤销最近一次完成"
-              >
-                <RotateCcw className="h-3 w-3" />
-              </button>
-            )}
-          </div>
-        </div>
+        )}
       </div>
-    </div>
+      <Progress
+        className="mt-2.5"
+        value={elapsedRatio}
+        height={5}
+        color={t.label}
+        track="rgba(255,255,255,0.85)"
+      />
+
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        {pendingAccounts.length > 0 ? (
+          pendingAccounts.map((acc) => (
+            <button
+              key={acc.key}
+              type="button"
+              onClick={() =>
+                onRequestComplete(cycle.cycle_key, cycle.name, acc.key, acc.label)
+              }
+              title={`标记「${acc.label}」本期已完成`}
+              className="inline-flex max-w-[140px] items-center rounded-full bg-white px-2.5 py-1 text-[12px] font-semibold transition-colors hover:bg-white/70"
+              style={{ color: t.ink }}
+            >
+              <span className="truncate">{acc.label}</span>
+            </button>
+          ))
+        ) : (
+          <span className="inline-flex items-center gap-1 rounded-full bg-[#34C759] px-2.5 py-1 text-[12px] font-semibold text-white">
+            <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+            <span className="kh-num">
+              已完成 {doneCount}/{accounts.length}
+            </span>
+          </span>
+        )}
+        {lastDoneKey && (
+          <button
+            type="button"
+            onClick={() => onUndoDone(cycle.cycle_key, lastDoneKey)}
+            className="flex h-6 w-6 items-center justify-center rounded-full bg-white/70 transition-colors hover:bg-white"
+            style={{ color: t.label }}
+            title="撤销最近一次完成"
+          >
+            <RotateCcw className="h-3 w-3" />
+          </button>
+        )}
+      </div>
+    </TintWidget>
   );
 }
 
 /**
- * 战双帕弥什「周期与活动」合并页（统一守岸星海风格 + 卡片内滚动 + 临期优先）
+ * 战双帕弥什「周期与活动」合并页（iOS 小组件 · 卡片内滚动 · 临期优先）
  */
 export default function PgrCalendarPage() {
-  const rootRef = useRef<HTMLDivElement>(null);
   const [data, setData] = useState<PgrCalendarResponse | null>(null);
   const [accounts, setAccounts] = useState<SavedPgrAccount[]>([]);
   const [loading, setLoading] = useState(true);
@@ -298,8 +293,6 @@ export default function PgrCalendarPage() {
   useEffect(() => {
     loadData(false);
   }, [loadData]);
-
-  useGsapStagger(rootRef, [Boolean(data)]);
 
   const checklistAccounts = useMemo(() => {
     if (accounts.length > 0) {
@@ -384,63 +377,91 @@ export default function PgrCalendarPage() {
     }
   };
 
+  const verStart = data?.snapshot.version_start_unix || 0;
+  const verEnd = data?.snapshot.version_end_unix || 0;
+  const verRem = splitRemaining(verEnd, nowUnix);
+  const verRatio =
+    verEnd > verStart && verStart > 0
+      ? Math.min(1, Math.max(0, (nowUnix - verStart) / (verEnd - verStart)))
+      : 0;
+
   return (
-    <div
-      ref={rootRef}
-      className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col gap-4"
-    >
-      <section className="gsap-reveal flex shrink-0 flex-wrap items-end justify-between gap-3 pt-1">
-        <div>
-          <div className="font-mono text-[10.5px] font-semibold tracking-[0.24em] text-[#6A88AC]">
-            CYCLE MONITOR · PGR EVENTS
-          </div>
-          <div className="mt-1 flex items-baseline gap-3">
-            <h1 className="text-[34px] font-bold leading-none tracking-tight text-[#0E2240]">
-              周期与活动
-            </h1>
-            <span className="font-light tracking-[0.26em] text-[#6E88A8]">
-              CYCLES
-            </span>
-          </div>
-          <p className="mt-1.5 text-[12.5px] text-[#5B7290]">
-            {data
-              ? `${data.snapshot.version_title || "当前版本"} · ${sortedBanners.length} 个研发卡池 · ${sortedEvents.length} 项官方活动 · 剩余时间越短越靠前`
-              : "正在同步战双帕弥什官方 Wiki 周期与活动..."}
-          </p>
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col">
+      <PageHeader
+        sub="战双帕弥什 · 临期优先"
+        title="周期与活动"
+        className="shrink-0"
+        actions={
+          <PillButton
+            variant="primary"
+            onClick={() => loadData(true)}
+            disabled={loading || refreshing}
+            icon={
+              loading || refreshing ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RefreshCw className="h-3.5 w-3.5" />
+              )
+            }
+          >
+            立即同步
+          </PillButton>
+        }
+      />
+
+      {notice && (
+        <div className="mb-4 shrink-0">
+          <NoticeBanner notice={notice} onDismiss={() => setNotice(null)} />
         </div>
-
-        <button
-          type="button"
-          onClick={() => loadData(true)}
-          disabled={loading || refreshing}
-          className="kh-azure-btn inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-[12.5px] font-bold disabled:opacity-45"
-        >
-          {loading || refreshing ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-white" />
-          ) : (
-            <RefreshCw className="h-3.5 w-3.5 text-white" />
-          )}
-          立即同步
-        </button>
-      </section>
-
-      <NoticeBanner notice={notice} onDismiss={() => setNotice(null)} />
+      )}
 
       {loading && !data ? (
-        <div className="kh-glass-card flex flex-col items-center justify-center rounded-[24px] py-20 text-[#556985]">
-          <Loader2 className="h-6 w-6 animate-spin text-[#2271D6]" />
-          <div className="mt-2.5 text-[13px]">正在同步战双官方 Wiki 数据...</div>
-        </div>
+        <Widget className="flex flex-col items-center justify-center py-20 text-[#8E8E93]">
+          <Loader2 className="h-6 w-6 animate-spin text-[#007AFF]" />
+          <div className="mt-2.5 text-[13px]">正在同步官方 Wiki…</div>
+        </Widget>
       ) : data ? (
-        <>
-          {/* Row 1: 战双高难周期（最多 3 列，第 1 张幻痛囚笼深蓝主卡） */}
-          <section className="grid shrink-0 grid-cols-1 gap-4 lg:grid-cols-3">
+        <div className="flex min-h-0 flex-1 flex-col gap-4">
+          {/* 第一行：当前版本主卡 + 高难周期色卡 */}
+          <section className="grid shrink-0 grid-cols-1 gap-4 lg:grid-cols-4">
+            <HeroWidget tone="purple" className="flex min-w-0 flex-col p-5">
+              <WidgetHeader label="当前版本" onHero />
+              <div className="mt-1 truncate text-[17px] font-bold" title={data.snapshot.version_title}>
+                {(data.snapshot.version_title || "当前版本").replace(/【|】/g, "")}
+              </div>
+              <div className="mt-2 flex items-baseline gap-1.5">
+                <BigNumber value={verRem.days} unit="天" size={36} />
+                <BigNumber value={verRem.hours} unit="时" size={20} />
+              </div>
+              <Progress
+                className="mt-2.5"
+                value={verRatio}
+                height={5}
+                color="#FFFFFF"
+                track="rgba(255,255,255,0.25)"
+              />
+              <div className="kh-num mt-2 flex justify-between text-[12px] text-white/75">
+                <span>{shortDateOnly(data.snapshot.version_start).replace(/^\d{4}-/, "") || "--"}</span>
+                <span>{shortDateOnly(data.snapshot.version_end).replace(/^\d{4}-/, "") || "--"}</span>
+              </div>
+              <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
+                <div className="rounded-[14px] bg-white/15 px-3 py-2">
+                  <div className="text-[11px] text-white/75">卡池</div>
+                  <div className="kh-num text-[17px] font-bold">{sortedBanners.length}</div>
+                </div>
+                <div className="rounded-[14px] bg-white/15 px-3 py-2">
+                  <div className="text-[11px] text-white/75">活动</div>
+                  <div className="kh-num text-[17px] font-bold">{sortedEvents.length}</div>
+                </div>
+              </div>
+            </HeroWidget>
+
             {data.endgame_cycles.slice(0, 3).map((cycle, idx) => (
               <PgrCycleCard
                 key={cycle.id}
                 cycle={cycle}
                 nowUnix={nowUnix}
-                dark={idx === 0}
+                tone={CYCLE_TONES[idx % CYCLE_TONES.length]}
                 accounts={checklistAccounts}
                 onRequestComplete={(cycleKey, cycleName, uid, accountLabel) =>
                   setPendingComplete({ cycleKey, cycleName, uid, accountLabel })
@@ -450,85 +471,42 @@ export default function PgrCalendarPage() {
             ))}
           </section>
 
-          {/* Row 2: 2 列卡片内滚动列表（占满整页剩余高度，临期优先） */}
+          {/* 第二行：卡池 + 活动（卡片内滚动，临期优先） */}
           <section className="grid min-h-0 flex-1 grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="gsap-reveal kh-glass-card flex min-h-0 flex-col rounded-[22px] p-5">
-              <div className="flex shrink-0 items-center justify-between">
-                <div>
-                  <div className="font-mono text-[10px] font-semibold tracking-[0.15em] text-[#8396B0]">
-                    RESEARCH BANNERS
-                  </div>
-                  <h2 className="mt-0.5 text-[16px] font-bold text-[#0F1F38]">
-                    当期研发卡池
-                  </h2>
-                </div>
-                <span className="text-[12px] font-semibold text-[#2271D6]">
-                  共 {sortedBanners.length} 个 · 临期优先
-                </span>
-              </div>
-
-              <div className="kh-card-scroll mt-3 min-h-0 flex-1 divide-y divide-[#EAF2FA] overflow-y-auto pr-1.5">
+            <Widget className="flex min-h-0 flex-col p-5">
+              <WidgetHeader
+                className="shrink-0"
+                label={<span className="text-[17px] font-bold text-black">当期研发池</span>}
+                right={<span className="kh-num">{sortedBanners.length} 个</span>}
+              />
+              <div className="kh-card-scroll -mr-2 mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto pr-2">
+                {sortedBanners.length === 0 && <EmptyState title="暂无卡池" />}
                 {sortedBanners.map((b) => {
                   const ended = b.end_unix > 0 && b.end_unix <= nowUnix;
                   const urgent =
                     b.end_unix > nowUnix && b.end_unix - nowUnix <= 5 * 86400;
-                  const pct = remainingPct(b.start_unix, b.end_unix, nowUnix);
                   return (
                     <div
                       key={b.id}
-                      className={`flex items-center gap-3.5 py-3 ${
+                      className={`flex items-center gap-3 rounded-[18px] bg-[#F5F6F9] px-3 py-2.5 ${
                         ended ? "opacity-50" : ""
                       }`}
                     >
-                      {b.images?.[0] ? (
-                        <img
-                          src={b.images[0]}
-                          alt={b.title}
-                          className="h-11 w-11 shrink-0 rounded-xl border border-[#DCEBFA] object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#2A7CE0] to-[#6BC8FA] text-white">
-                          <Sparkles className="h-5 w-5" />
-                        </div>
-                      )}
-
+                      <ThumbAvatar src={b.images?.[0]} name={b.title} />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-[13.5px] font-bold text-[#0F1F38]">
+                        <div className="truncate text-[14px] font-semibold text-black">
                           {b.title}
                         </div>
-                        <div className="mt-0.5 font-mono text-[11px] text-[#7D94B2]">
+                        <div className="kh-num mt-0.5 truncate text-[12px] text-[#8E8E93]">
                           {shortSpan(b.start_time, b.end_time)}
                         </div>
                       </div>
-
-                      <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          urgent
-                            ? "bg-[#FFF3DC] text-[#A86910]"
-                            : "bg-[#E8F3FF] text-[#1E68C8]"
-                        }`}
-                      >
+                      <Badge tone={b.category === "arrival_70" ? "purple" : "blue"}>
                         {b.category === "arrival_70" ? "70% UP" : "100% UP"}
-                      </span>
-
-                      <div className="hidden w-20 sm:block">
-                        <div className="h-[5px] w-full overflow-hidden rounded-full bg-[#E5EFF8]">
-                          <div
-                            className="h-full rounded-full"
-                            style={{
-                              width: `${pct}%`,
-                              background: urgent
-                                ? "linear-gradient(90deg, #E89635, #F5BC56)"
-                                : "linear-gradient(90deg, #2578DF, #51C2FA)",
-                            }}
-                          />
-                        </div>
-                      </div>
-
+                      </Badge>
                       <div
-                        className={`w-12 shrink-0 text-right font-mono text-[12.5px] font-bold ${
-                          urgent ? "text-[#B56E0C]" : "text-[#0F1F38]"
-                        }`}
+                        className="kh-num w-12 shrink-0 text-right text-[15px] font-bold"
+                        style={{ color: urgent ? IOS.orange : "#000" }}
                       >
                         {fmtShortRemain(b.end_unix, b.start_unix, nowUnix)}
                       </div>
@@ -536,89 +514,67 @@ export default function PgrCalendarPage() {
                   );
                 })}
               </div>
-            </div>
+            </Widget>
 
-            <div className="gsap-reveal kh-glass-card flex min-h-0 flex-col rounded-[22px] p-5">
-              <div className="flex shrink-0 items-center justify-between">
-                <div>
-                  <div className="font-mono text-[10px] font-semibold tracking-[0.15em] text-[#8396B0]">
-                    OFFICIAL EVENTS
-                  </div>
-                  <h2 className="mt-0.5 text-[16px] font-bold text-[#0F1F38]">
-                    官方活动
-                  </h2>
-                </div>
-                <span className="text-[12px] font-semibold text-[#2271D6]">
-                  共 {sortedEvents.length} 项 · 临期优先
-                </span>
-              </div>
-
-              <div className="kh-card-scroll mt-3 min-h-0 flex-1 divide-y divide-[#EAF2FA] overflow-y-auto pr-1.5">
+            <Widget className="flex min-h-0 flex-col p-5">
+              <WidgetHeader
+                className="shrink-0"
+                label={<span className="text-[17px] font-bold text-black">官方活动</span>}
+                right={<span className="kh-num">{sortedEvents.length} 项</span>}
+              />
+              <div className="kh-card-scroll -mr-2 mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto pr-2">
+                {sortedEvents.length === 0 && <EmptyState title="暂无活动" />}
                 {sortedEvents.map((ev) => {
                   const ended = ev.end_unix > 0 && ev.end_unix <= nowUnix;
+                  const upcoming = ev.start_unix > nowUnix;
                   const urgent =
-                    ev.end_unix > nowUnix && ev.end_unix - nowUnix <= 5 * 86400;
+                    !upcoming && ev.end_unix > nowUnix && ev.end_unix - nowUnix <= 5 * 86400;
                   const pct = remainingPct(ev.start_unix, ev.end_unix, nowUnix);
+                  const color = ended
+                    ? IOS.gray2
+                    : upcoming
+                      ? IOS.purple
+                      : urgent
+                        ? IOS.orange
+                        : IOS.blue;
+                  const status: { text: string; tone: Tone } = ended
+                    ? { text: "已结束", tone: "gray" }
+                    : upcoming
+                      ? { text: "未开始", tone: "purple" }
+                      : urgent
+                        ? { text: "将结束", tone: "orange" }
+                        : { text: "进行中", tone: "blue" };
                   return (
                     <button
                       key={ev.id}
                       type="button"
                       onClick={() => handleOpenEvent(ev)}
-                      className={`flex w-full items-center gap-3.5 py-3 text-left transition hover:bg-[#F4F9FF] ${
+                      className={`flex w-full items-center gap-3 rounded-[18px] bg-[#F5F6F9] px-3 py-2.5 text-left transition-colors hover:bg-[#EDEFF3] ${
                         ended ? "opacity-50" : ""
                       }`}
                     >
-                      {ev.image_url ? (
-                        <img
-                          src={ev.image_url}
-                          alt={ev.title}
-                          className="h-11 w-11 shrink-0 rounded-xl border border-[#DCEBFA] object-cover"
-                        />
-                      ) : (
-                        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#1C498A] to-[#46A8EE] text-white">
-                          <Sparkles className="h-5 w-5" />
-                        </div>
-                      )}
-
+                      <span
+                        className="h-9 w-1 shrink-0 rounded-full"
+                        style={{ background: color }}
+                      />
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-[13.5px] font-bold text-[#0F1F38]">
+                        <div className="truncate text-[14px] font-semibold text-black">
                           {ev.title}
                         </div>
-                        <div className="mt-0.5 font-mono text-[11px] text-[#7D94B2]">
+                        <div className="kh-num mt-0.5 truncate text-[12px] text-[#8E8E93]">
                           {shortSpan(ev.start_time, ev.end_time)}
                         </div>
                       </div>
-
-                      <span
-                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
-                          ended
-                            ? "bg-[#F1F5FA] text-[#8A9BB2]"
-                            : urgent
-                              ? "bg-[#FFF3DC] text-[#A86910]"
-                              : "bg-[#E8F3FF] text-[#1E68C8]"
-                        }`}
-                      >
-                        {ended ? "已结束" : urgent ? "即将结束" : "进行中"}
-                      </span>
-
-                      <div className="hidden w-20 sm:block">
-                        <div className="h-[5px] w-full overflow-hidden rounded-full bg-[#E5EFF8]">
-                          <div
-                            className="h-full rounded-full"
-                            style={{
-                              width: `${pct}%`,
-                              background: urgent
-                                ? "linear-gradient(90deg, #E89635, #F5BC56)"
-                                : "linear-gradient(90deg, #2578DF, #51C2FA)",
-                            }}
-                          />
-                        </div>
-                      </div>
-
+                      <Progress
+                        className="hidden w-16 shrink-0 sm:block"
+                        value={pct / 100}
+                        height={5}
+                        color={color}
+                      />
+                      <Badge tone={status.tone}>{status.text}</Badge>
                       <div
-                        className={`w-12 shrink-0 text-right font-mono text-[12.5px] font-bold ${
-                          urgent ? "text-[#B56E0C]" : "text-[#0F1F38]"
-                        }`}
+                        className="kh-num w-12 shrink-0 text-right text-[15px] font-bold"
+                        style={{ color: urgent ? IOS.orange : "#000" }}
                       >
                         {fmtShortRemain(ev.end_unix, ev.start_unix, nowUnix)}
                       </div>
@@ -626,10 +582,21 @@ export default function PgrCalendarPage() {
                   );
                 })}
               </div>
-            </div>
+            </Widget>
           </section>
-        </>
-      ) : null}
+        </div>
+      ) : (
+        <Widget>
+          <EmptyState
+            title="暂无数据"
+            action={
+              <PillButton variant="primary" onClick={() => loadData(true)}>
+                重新同步
+              </PillButton>
+            }
+          />
+        </Widget>
+      )}
 
       {activeModal && (
         <WikiEventModal
@@ -640,23 +607,23 @@ export default function PgrCalendarPage() {
 
       <ConfirmDialog
         open={Boolean(pendingComplete)}
-        title="确认完成周期挑战"
+        title="确认完成周期"
         description={
           pendingComplete ? (
             <>
-              确认将指挥官{" "}
-              <strong className="text-[#0E2240]">
+              将{" "}
+              <strong className="text-black">
                 「{pendingComplete.accountLabel}」
               </strong>{" "}
               的{" "}
-              <strong className="text-[#1D6FD6]">
+              <strong className="text-[#007AFF]">
                 「{pendingComplete.cycleName}」
               </strong>{" "}
-              标记为本期已完成吗？
+              标记为本期已完成？
             </>
           ) : null
         }
-        hint="确认后该账号标签将立即隐藏，并在下个周期重置后自动恢复展示。"
+        hint="该账号标签会隐藏，下期重置后自动恢复。"
         confirmText="确认完成"
         onCancel={() => setPendingComplete(null)}
         onConfirm={() => {

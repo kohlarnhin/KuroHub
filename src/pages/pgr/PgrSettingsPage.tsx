@@ -1,6 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { Loader2, Save, Search } from "lucide-react";
+import {
+  PageHeader,
+  PillButton,
+  Toggle,
+  Widget,
+  WidgetHeader,
+} from "../../components/ui/ios";
 import type { AppConfig, PgrEnvironment } from "../../types";
 import ChannelPathRow from "../settings/ChannelPathRow";
 
@@ -38,46 +45,41 @@ export default function PgrSettingsPage({
   }, [draft.pgr_path, draft.pgr_launcher_exe]);
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-2">
-        <div>
-          <div className="font-mono text-[10.5px] font-semibold tracking-[0.24em] text-[#6A88AC]">
-            PREFERENCES · PGR
-          </div>
-          <h1 className="mt-1 text-[32px] font-bold leading-tight tracking-tight text-[#0E2240]">
-            偏好设置
-          </h1>
-          <p className="mt-1 text-[12.5px] text-[#5B7290]">
-            战双帕弥什仅需配置国服目录与官方启动器，点「自动查找」即可自动识别
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={onAutoDetect}
-          disabled={isBusy}
-          className="kh-azure-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-45"
-        >
-          {busyAction === "detect" ? (
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-white" />
-          ) : (
-            <Search className="h-3.5 w-3.5 text-white" />
-          )}
-          自动查找
-        </button>
-      </div>
+    <div className="space-y-4">
+      <PageHeader
+        sub="战双帕弥什"
+        title="偏好设置"
+        className="pb-1"
+        actions={
+          <PillButton
+            variant="primary"
+            onClick={onAutoDetect}
+            disabled={isBusy}
+            icon={
+              busyAction === "detect" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Search className="h-3.5 w-3.5" />
+              )
+            }
+          >
+            自动查找
+          </PillButton>
+        }
+      />
 
       <ChannelPathRow
         badge="战"
-        dotCls="bg-[var(--accent)]"
+        dotCls="bg-[#007AFF]"
         title="战双帕弥什"
-        desc="国服单渠道 · 委托官方启动器"
+        desc="国服 · 由官方启动器启动"
         pathValue={draft.pgr_path}
         pathPlaceholder="例如 E:\Punishing Gray Raven\Punishing Gray Raven Game"
         pathOk={Boolean(pgrEnv?.executable_exists)}
         pathStatus={
           pgrEnv?.executable_exists
             ? `已识别 · 版本 ${pgrEnv.version || "就绪"}`
-            : "尚未识别 PGR.exe，请点击右侧「更改」选择战双目录"
+            : "未识别 PGR.exe，点「更改」选择目录"
         }
         onChangePath={(v) => onChangeDraft({ ...draft, pgr_path: v })}
         onPickPath={() => onPickFolder("pgr_path", "战双帕弥什 游戏目录")}
@@ -90,118 +92,107 @@ export default function PgrSettingsPage({
         }
       />
 
-      <section className="grid grid-cols-1 gap-5 rounded-2xl border border-[#EAE6DF] bg-white p-6 lg:grid-cols-2">
-        <div>
-          <div className="mb-1.5 flex items-center justify-between">
-            <label className="text-[13px] font-bold text-[#1C1917]">
-              网络代理（可选，与鸣潮共用）
-            </label>
-            <button
-              type="button"
+      <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Widget>
+          <WidgetHeader
+            label="网络代理"
+            right={<span className="font-medium">可选 · 与鸣潮共用</span>}
+          />
+          <input
+            value={draft.custom_proxy || ""}
+            onChange={(e) =>
+              onChangeDraft({ ...draft, custom_proxy: e.target.value })
+            }
+            placeholder="不填则跟随系统代理"
+            className="kh-num mt-3 w-full rounded-[14px] bg-[#F5F6F9] px-3.5 py-2.5 text-[13px] text-black outline-none ring-1 ring-transparent placeholder:text-[#AEAEB2] focus:ring-[#007AFF] select-text"
+          />
+          <div className="mt-3 flex justify-end">
+            <PillButton
+              variant="tinted"
+              size="sm"
               onClick={() =>
                 onChangeDraft({
                   ...draft,
                   custom_proxy: "http://127.0.0.1:7890",
                 })
               }
-              className="rounded-lg border border-[#E6E2DC] bg-white px-2.5 py-0.5 font-mono text-[11.5px] font-medium text-[var(--accent)] transition hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)]"
             >
-              用 127.0.0.1:7890
-            </button>
+              填入 7890
+            </PillButton>
           </div>
-          <input
-            value={draft.custom_proxy || ""}
-            onChange={(e) =>
-              onChangeDraft({ ...draft, custom_proxy: e.target.value })
-            }
-            placeholder="不填就跟随系统代理"
-            className="w-full rounded-xl border border-[#E6E2DC] bg-white px-3.5 py-2 font-mono text-[12.5px] text-[#1C1917] placeholder:text-[#A8A29E] transition focus:border-[var(--accent)] focus:outline-none select-text"
-          />
-        </div>
+        </Widget>
 
-        <div className="flex flex-col justify-center gap-3 text-[12.5px] text-[#44403C]">
-          <label className="flex cursor-pointer items-center gap-2.5">
-            <input
-              type="checkbox"
+        <Widget className="py-3">
+          <div className="flex items-center justify-between gap-4 border-b border-[#F0F0F3] py-3">
+            <div className="min-w-0">
+              <div className="text-[15px] font-semibold text-black">开机自启</div>
+              <div className="text-[12px] text-[#8E8E93]">随 Windows 启动，静默驻留托盘</div>
+            </div>
+            <Toggle
+              label="开机自启"
               checked={draft.auto_start_enabled}
-              onChange={(e) =>
-                onChangeDraft({
-                  ...draft,
-                  auto_start_enabled: e.target.checked,
-                })
-              }
-              className="h-4 w-4 rounded accent-[var(--accent)]"
+              onChange={(v) => onChangeDraft({ ...draft, auto_start_enabled: v })}
             />
-            <span>随 Windows 开机自启（静默驻留托盘）</span>
-          </label>
-          <label className="flex cursor-pointer items-center gap-2.5">
-            <input
-              type="checkbox"
+          </div>
+          <div className="flex items-center justify-between gap-4 py-3">
+            <div className="min-w-0">
+              <div className="text-[15px] font-semibold text-black">启动后退出</div>
+              <div className="text-[12px] text-[#8E8E93]">唤起官方启动器后自动退出 KuroHub</div>
+            </div>
+            <Toggle
+              label="启动后退出"
               checked={draft.auto_exit_on_launch}
-              onChange={(e) =>
-                onChangeDraft({
-                  ...draft,
-                  auto_exit_on_launch: e.target.checked,
-                })
-              }
-              className="h-4 w-4 rounded accent-[var(--accent)]"
+              onChange={(v) => onChangeDraft({ ...draft, auto_exit_on_launch: v })}
             />
-            <span>唤起官方启动器后自动退出 KuroHub</span>
-          </label>
-        </div>
+          </div>
+        </Widget>
       </section>
 
-      <div
-        className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border bg-white px-5 py-3.5 transition ${
-          unsavedChangesCount > 0
-            ? "border-[var(--accent-border)]"
-            : "border-[#EAE6DF]"
-        }`}
-      >
+      <Widget className="flex flex-wrap items-center justify-between gap-3 px-5 py-3.5">
         <div className="flex items-center gap-2 text-[13px]">
           {unsavedChangesCount > 0 ? (
             <>
-              <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
-              <span className="font-medium text-[#1C1917]">
-                你改了{" "}
-                <span className="font-mono font-bold text-[var(--accent)]">
+              <span className="h-2 w-2 rounded-full bg-[#FF9500]" />
+              <span className="font-medium text-black">
+                有{" "}
+                <span className="kh-num font-bold text-[#FF9500]">
                   {unsavedChangesCount}
                 </span>{" "}
-                项设置，还没保存
+                项改动未保存
               </span>
             </>
           ) : (
             <>
-              <span className="h-2 w-2 rounded-full bg-[#2E7D5B]" />
-              <span className="text-[#78716C]">所有设置均已保存生效</span>
+              <span className="h-2 w-2 rounded-full bg-[#34C759]" />
+              <span className="text-[#8E8E93]">设置均已保存</span>
             </>
           )}
         </div>
 
         <div className="flex items-center gap-2">
-          <button
-            type="button"
+          <PillButton
+            variant="plain"
             onClick={onDiscard}
             disabled={isBusy || unsavedChangesCount === 0}
-            className="rounded-xl border border-[#E6E2DC] bg-white px-4 py-2 text-[12.5px] font-medium text-[#57534E] transition hover:border-[var(--accent-border)] hover:bg-[var(--accent-soft)] hover:text-[var(--accent)] disabled:opacity-40"
           >
             放弃
-          </button>
-          <button
-            type="button"
+          </PillButton>
+          <PillButton
+            variant="primary"
             onClick={onSave}
             disabled={isBusy}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent)] px-5 py-2 text-[12.5px] font-semibold text-white transition hover:bg-[var(--accent-hover)] disabled:opacity-45"
+            icon={
+              busyAction === "save_cfg" ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Save className="h-3.5 w-3.5" />
+              )
+            }
           >
-            {busyAction === "save_cfg" ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <Save className="h-3.5 w-3.5" />
-            )}
             保存
-          </button>
+          </PillButton>
         </div>
-      </div>
+      </Widget>
     </div>
   );
 }

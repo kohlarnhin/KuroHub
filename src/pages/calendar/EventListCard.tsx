@@ -1,13 +1,14 @@
-﻿import React, { useMemo, useState } from "react";
-import { ChevronRight, Clock } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import { ChevronRight } from "lucide-react";
 import type { CalendarEvent } from "../../types";
-import { fmtCountdown, shortRange } from "../../utils/format";
+import { Badge, IOS, Progress, RoleAvatar, Segmented, Widget, type Tone } from "../../components/ui/ios";
+import { CardTitle, SquareIcon, remainParts, remainRatio, shortSpan, useRoleNameFinder } from "./calendarUi";
 
-const EVENT_CAT_META: Record<string, { label: string; cls: string }> = {
-  double_drop: { label: "双倍掉落", cls: "bg-[#FFFBEB] text-[#B45309]" },
-  signin: { label: "签到赠礼", cls: "bg-[#ECFDF5] text-[#15803D]" },
-  battlepass: { label: "先约电台", cls: "bg-[#F5F3FF] text-[#7C3AED]" },
-  event: { label: "版本活动", cls: "bg-[var(--accent-soft)] text-[var(--accent)]" },
+const EVENT_CAT_META: Record<string, { label: string; tone: Tone; color: string }> = {
+  double_drop: { label: "双倍掉落", tone: "orange", color: IOS.orange },
+  signin: { label: "签到赠礼", tone: "green", color: IOS.green },
+  battlepass: { label: "先约电台", tone: "purple", color: "#AF52DE" },
+  event: { label: "版本活动", tone: "blue", color: IOS.blue },
 };
 
 interface EventListCardProps {
@@ -16,156 +17,108 @@ interface EventListCardProps {
   onSelectEvent: (ev: CalendarEvent) => void;
 }
 
-export default function EventListCard({
-  events,
-  nowUnix,
-  onSelectEvent,
-}: EventListCardProps) {
+/** 官方活动：彩色竖条 + 头像/图标 + 名称 + 日期 + 进度条 + 状态 */
+export default function EventListCard({ events, nowUnix, onSelectEvent }: EventListCardProps) {
   const [filter, setFilter] = useState<"active" | "all">("active");
-  const [brokenIcons, setBrokenIcons] = useState<Record<string, boolean>>({});
+  const findRole = useRoleNameFinder();
 
   const filtered = useMemo(() => {
     if (filter === "all") return events;
-    return events.filter((e) => e.end_unix > nowUnix);
+    return events.filter((e) => e.end_unix === 0 || e.end_unix > nowUnix);
   }, [events, filter, nowUnix]);
 
   return (
-    <div className="rounded-2xl border border-[#EAE6DF] bg-white p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
-        <div className="flex items-baseline gap-2">
-          <h2 className="text-[15px] font-bold text-[#1C1917]">
-            版本活动与双倍预告
-          </h2>
-          <span className="text-[11.5px] text-[#A8A29E]">点击看 Wiki 详情</span>
-        </div>
-
-        <div className="inline-flex items-center rounded-xl border border-[#EAE6DF] bg-white p-0.5 text-[12px]">
-          <button
-            onClick={() => setFilter("active")}
-            className={`rounded-lg px-2.5 py-1 transition ${
-              filter === "active"
-                ? "border border-[var(--accent-border)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
-                : "font-medium text-[#57534E] hover:text-[var(--accent)]"
-            }`}
-          >
-            进行中与预告
-          </button>
-          <button
-            onClick={() => setFilter("all")}
-            className={`rounded-lg px-2.5 py-1 transition ${
-              filter === "all"
-                ? "border border-[var(--accent-border)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
-                : "font-medium text-[#57534E] hover:text-[var(--accent)]"
-            }`}
-          >
-            全部 ({events.length})
-          </button>
-        </div>
+    <Widget className="flex h-full min-h-0 flex-col p-5">
+      <div className="flex shrink-0 items-center justify-between gap-3">
+        <CardTitle title="官方活动" count={`${events.length} 项`} />
+        <Segmented
+          size="sm"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "active", label: "进行中" },
+            { value: "all", label: `全部 ${events.length}` },
+          ]}
+        />
       </div>
 
-      <div className="divide-y divide-[#F5F3EF]">
+      <div className="kh-card-scroll mt-3.5 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
         {filtered.length === 0 ? (
-          <div className="py-10 text-center text-[12.5px] text-[#A8A29E]">
-            暂无符合条件的活动
+          <div className="py-12 text-center text-[13px] text-[#8E8E93]">
+            {events.length === 0 ? "暂无官方活动" : "没有进行中的活动"}
           </div>
         ) : (
           filtered.map((ev) => {
             const cat = EVENT_CAT_META[ev.category] ?? EVENT_CAT_META.event;
-            const upcoming = nowUnix < ev.start_unix;
-            const ended = nowUnix >= ev.end_unix;
-            const remain = Math.max(0, ev.end_unix - nowUnix);
-            const untilStart = Math.max(0, ev.start_unix - nowUnix);
-            const urgent = !upcoming && !ended && remain <= 3 * 86400;
+            const r = remainParts(ev.end_unix, ev.start_unix, nowUnix);
+            const ended = r.state === "ended";
+            const upcoming = r.state === "upcoming";
+            const urgent = r.state === "active" && ev.end_unix - nowUnix <= 3 * 86400;
             const clickable = Boolean(ev.wiki_entry_id || ev.link_url);
-            const hasThumb = Boolean(ev.image_url) && !brokenIcons[ev.id];
+            const role = findRole(ev.title);
+            const status = ended
+              ? { text: "已结束", color: IOS.gray }
+              : upcoming
+                ? { text: `${r.value}天后开`, color: IOS.blue }
+                : r.state === "forever"
+                  ? { text: "长期", color: "#3A3A3C" }
+                  : { text: `剩 ${r.value}${r.unit}`, color: urgent ? IOS.red : "#000" };
 
+            const Comp: any = clickable ? "button" : "div";
             return (
-              <div
+              <Comp
                 key={ev.id}
-                onClick={() => clickable && onSelectEvent(ev)}
-                className={`group flex items-center justify-between gap-3 py-3 transition ${
-                  clickable
-                    ? "-mx-2 cursor-pointer rounded-xl px-2 hover:bg-[var(--accent-soft)]"
-                    : ""
+                type={clickable ? "button" : undefined}
+                onClick={clickable ? () => onSelectEvent(ev) : undefined}
+                className={`relative flex w-full items-center gap-3.5 overflow-hidden rounded-[18px] bg-[#F5F6F9] py-3 pl-4 pr-3 text-left ${
+                  clickable ? "transition-colors hover:bg-[#EEF0F4]" : ""
                 } ${ended ? "opacity-50" : ""}`}
               >
-                <div className="flex min-w-0 items-center gap-3">
-                  {hasThumb && (
-                    <img
-                      src={ev.image_url}
-                      alt={ev.title}
-                      onError={() =>
-                        setBrokenIcons((prev) => ({ ...prev, [ev.id]: true }))
-                      }
-                      className="h-9 w-14 shrink-0 rounded-lg border border-[#EAE6DF] object-cover"
-                    />
-                  )}
+                <span
+                  className="absolute bottom-3 left-0 top-3 w-[4px] rounded-r-full"
+                  style={{ background: cat.color }}
+                />
+                {role ? (
+                  <RoleAvatar name={role} size={44} />
+                ) : (
+                  <SquareIcon url={ev.image_url} name={ev.title} size={44} />
+                )}
 
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      {upcoming ? (
-                        <span className="shrink-0 rounded bg-[var(--accent-soft)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--accent)]">
-                          即将开启
-                        </span>
-                      ) : ended ? (
-                        <span className="shrink-0 rounded border border-[#E6E2DC] bg-white px-1.5 py-0.5 text-[10px] text-[#A8A29E]">
-                          已结束
-                        </span>
-                      ) : urgent ? (
-                        <span className="shrink-0 rounded bg-[#FEF2F2] px-1.5 py-0.5 text-[10px] font-semibold text-[#DC2626]">
-                          即将结束
-                        </span>
-                      ) : (
-                        <span className="shrink-0 rounded bg-[#ECFDF5] px-1.5 py-0.5 text-[10px] font-semibold text-[#15803D]">
-                          进行中
-                        </span>
-                      )}
-
-                      <span
-                        className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-medium ${cat.cls}`}
-                      >
-                        {cat.label}
-                      </span>
-
-                      <span className="truncate text-[13px] font-semibold text-[#1C1917] transition group-hover:text-[var(--accent)]">
-                        {ev.title}
-                      </span>
-                    </div>
-
-                    <div className="mt-0.5 flex items-center gap-1 font-mono text-[11px] text-[#A8A29E]">
-                      <Clock className="h-2.5 w-2.5" />
-                      {shortRange(ev.start_time, ev.end_time)}
-                    </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[15px] font-bold text-black" title={ev.title}>
+                    {ev.title}
+                  </div>
+                  <div className="mt-1 flex min-w-0 items-center gap-2">
+                    <Badge tone={cat.tone} className="shrink-0">
+                      {cat.label}
+                    </Badge>
+                    <span className="kh-num truncate text-[12px] text-[#8E8E93]">
+                      {shortSpan(ev.start_time, ev.end_time, ev.start_unix, ev.end_unix)}
+                    </span>
                   </div>
                 </div>
 
-                <div className="flex shrink-0 items-center gap-1.5">
-                  <span
-                    className={`font-mono text-[11.5px] font-semibold tabular-nums ${
-                      upcoming
-                        ? "text-[var(--accent)]"
-                        : ended
-                        ? "text-[#A8A29E]"
-                        : urgent
-                        ? "text-[#DC2626]"
-                        : "text-[#1C1917]"
-                    }`}
-                  >
-                    {upcoming
-                      ? `${fmtCountdown(untilStart)}后`
-                      : ended
-                      ? "已结束"
-                      : `剩 ${fmtCountdown(remain)}`}
+                <div className="flex w-[92px] shrink-0 flex-col items-end gap-1.5">
+                  <span className="kh-num text-[13px] font-bold" style={{ color: status.color }}>
+                    {status.text}
                   </span>
-                  {clickable && (
-                    <ChevronRight className="h-3.5 w-3.5 text-[#CBD5E1] transition group-hover:translate-x-0.5 group-hover:text-[var(--accent)]" />
-                  )}
+                  <Progress
+                    value={upcoming ? 0 : remainRatio(ev.start_unix, ev.end_unix, nowUnix)}
+                    color={urgent ? IOS.red : cat.color}
+                    height={5}
+                    className="w-full"
+                  />
                 </div>
-              </div>
+                {clickable ? (
+                  <ChevronRight className="h-4 w-4 shrink-0 text-[#C7C7CC]" />
+                ) : (
+                  <span className="w-4 shrink-0" />
+                )}
+              </Comp>
             );
           })
         )}
       </div>
-    </div>
+    </Widget>
   );
 }

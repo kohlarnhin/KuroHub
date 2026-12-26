@@ -15,16 +15,16 @@ export default function RegionBadge({ region, serverLabel }: RegionBadgeProps) {
 
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+      className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold"
+      style={
         isGlobal
-          ? "border-[#E5CFA8] bg-[#FBF6EC] text-[#966824]"
-          : "border-[#CBE5D6] bg-[#F3FAF6] text-[#246A49]"
-      }`}
+          ? { background: "#F3EBFF", color: "#8E44D9" }
+          : { background: "#E8F8EC", color: "#1F9D45" }
+      }
     >
       <span
-        className={`h-1.5 w-1.5 rounded-full ${
-          isGlobal ? "bg-[#B07D32]" : "bg-[#2E7D5B]"
-        }`}
+        className="h-1.5 w-1.5 rounded-full"
+        style={{ background: isGlobal ? "#AF52DE" : "#34C759" }}
       />
       {label}
     </span>

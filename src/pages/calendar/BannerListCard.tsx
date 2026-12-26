@@ -1,24 +1,13 @@
-﻿import React, { useMemo, useState } from "react";
+import React, { useMemo, useState } from "react";
 import type { CalendarBanner } from "../../types";
-import { fmtCountdown, shortRange } from "../../utils/format";
+import { Badge, BigNumber, IOS, RoleAvatar, Segmented, Widget, type Tone } from "../../components/ui/ios";
+import { AvatarStack, CardTitle, SquareIcon, remainParts, shortSpan } from "./calendarUi";
 
-const BANNER_CAT_META: Record<string, { label: string; cls: string }> = {
-  char_up: {
-    label: "角色 UP",
-    cls: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]",
-  },
-  weapon_up: {
-    label: "武器 UP",
-    cls: "bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent-border)]",
-  },
-  reverb_char: {
-    label: "忆旅角色",
-    cls: "bg-[#F5F3FF] text-[#7C3AED] border-[#DDD6FE]",
-  },
-  reverb_weapon: {
-    label: "忆旅武器",
-    cls: "bg-[#F5F3FF] text-[#7C3AED] border-[#DDD6FE]",
-  },
+const BANNER_CAT_META: Record<string, { label: string; tone: Tone; ring: string }> = {
+  char_up: { label: "角色UP", tone: "gold", ring: "#F2C14E" },
+  weapon_up: { label: "武器UP", tone: "blue", ring: "#5AC8FA" },
+  reverb_char: { label: "复刻角色", tone: "purple", ring: "#AF52DE" },
+  reverb_weapon: { label: "复刻武器", tone: "purple", ring: "#AF52DE" },
 };
 
 interface BannerListCardProps {
@@ -26,14 +15,9 @@ interface BannerListCardProps {
   nowUnix: number;
 }
 
-export default function BannerListCard({
-  banners,
-  nowUnix,
-}: BannerListCardProps) {
-  const [filter, setFilter] = useState<"all" | "char" | "weapon" | "reverb">(
-    "all"
-  );
-  const [brokenIcons, setBrokenIcons] = useState<Record<string, boolean>>({});
+/** 当期卡池：每行灰格 = 五星头像 + 名称 + 类型徽章 + 四星叠放 + 剩余天数 */
+export default function BannerListCard({ banners, nowUnix }: BannerListCardProps) {
+  const [filter, setFilter] = useState<"all" | "char" | "weapon" | "reverb">("all");
 
   const filtered = useMemo(() => {
     return banners.filter((b) => {
@@ -45,155 +29,84 @@ export default function BannerListCard({
   }, [banners, filter]);
 
   return (
-    <div className="rounded-2xl border border-[#EAE6DF] bg-white p-5">
-      <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
-        <div className="flex items-baseline gap-2">
-          <h2 className="text-[15px] font-bold text-[#1C1917]">当期活动唤取</h2>
-          <span className="font-mono text-[12px] text-[#A8A29E]">
-            {banners.length} 个卡池
-          </span>
-        </div>
-
-        <div className="inline-flex items-center rounded-xl border border-[#EAE6DF] bg-white p-0.5 text-[12px]">
-          {(
-            [
-              { id: "all", label: "全部" },
-              { id: "char", label: "角色" },
-              { id: "weapon", label: "武器" },
-              { id: "reverb", label: "忆旅" },
-            ] as const
-          ).map((opt) => (
-            <button
-              key={opt.id}
-              onClick={() => setFilter(opt.id)}
-              className={`rounded-lg px-2.5 py-1 transition ${
-                filter === opt.id
-                  ? "border border-[var(--accent-border)] bg-[var(--accent-soft)] font-semibold text-[var(--accent)]"
-                  : "font-medium text-[#57534E] hover:text-[var(--accent)]"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
+    <Widget className="flex h-full min-h-0 flex-col p-5">
+      <div className="flex shrink-0 items-center justify-between gap-3">
+        <CardTitle title="当期卡池" count={`${banners.length} 个`} />
+        <Segmented
+          size="sm"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: "全部" },
+            { value: "char", label: "角色" },
+            { value: "weapon", label: "武器" },
+            { value: "reverb", label: "复刻" },
+          ]}
+        />
       </div>
 
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-        {filtered.map((b) => {
-          const cat = BANNER_CAT_META[b.category] ?? {
-            label: "唤取",
-            cls: "bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent-border)]",
-          };
-          const remain = Math.max(0, b.end_unix - nowUnix);
-          const total = Math.max(1, b.end_unix - b.start_unix);
-          const pct = Math.min(
-            100,
-            Math.max(0, Math.round(((nowUnix - b.start_unix) / total) * 100))
-          );
-          const urgent = remain > 0 && remain <= 3 * 86400;
-          const iconUrl = b.icon_urls[0];
-          const showImg = iconUrl && !brokenIcons[b.id];
+      <div className="kh-card-scroll mt-3.5 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
+        {filtered.length === 0 ? (
+          <div className="py-12 text-center text-[13px] text-[#8E8E93]">
+            {banners.length === 0 ? "暂无当期卡池" : "没有这类卡池"}
+          </div>
+        ) : (
+          filtered.map((b) => {
+            const cat = BANNER_CAT_META[b.category] ?? { label: "唤取", tone: "gray" as Tone, ring: "#C7C7CC" };
+            const r = remainParts(b.end_unix, b.start_unix, nowUnix);
+            const urgent = r.state === "active" && b.end_unix - nowUnix <= 3 * 86400;
+            const ended = r.state === "ended";
+            const lead = b.five_stars[0];
+            const mainName = b.five_stars.length > 0 ? b.five_stars.join(" / ") : b.title;
+            const numColor = ended ? IOS.gray : urgent ? IOS.red : r.state === "upcoming" ? IOS.blue : "#000";
 
-          return (
-            <div
-              key={b.id}
-              className="flex flex-col justify-between rounded-xl border border-[#EFECE7] bg-white p-3.5 transition hover:border-[var(--accent-border)]"
-            >
-              <div>
-                <div className="flex items-center gap-2.5">
-                  {showImg ? (
-                    <img
-                      src={iconUrl}
-                      alt={b.title}
-                      onError={() =>
-                        setBrokenIcons((prev) => ({ ...prev, [b.id]: true }))
-                      }
-                      className="h-10 w-10 shrink-0 rounded-xl border border-[#EAE6DF] object-cover"
-                    />
+            return (
+              <div
+                key={b.id}
+                className={`flex items-center gap-3.5 rounded-[18px] bg-[#F5F6F9] px-3.5 py-3 ${ended ? "opacity-50" : ""}`}
+              >
+                <div className="p-[5px]">
+                  {lead ? (
+                    <RoleAvatar name={lead} size={46} ring={cat.ring} />
                   ) : (
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#FDE68A] bg-[#FFFBEB] text-[14px] font-bold text-[#B45309]">
-                      {Array.from(b.five_stars[0] || b.title)[0] || "★"}
-                    </div>
+                    <SquareIcon url={b.icon_urls?.[0]} name={b.title} size={46} />
                   )}
+                </div>
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center justify-between gap-1.5">
-                      <span className="truncate text-[13.5px] font-bold text-[#1C1917]">
-                        {b.title}
-                      </span>
-                      <span
-                        className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-semibold ${cat.cls}`}
-                      >
-                        {cat.label}
-                      </span>
-                    </div>
-                    <div
-                      className={`mt-0.5 font-mono text-[11px] font-semibold ${
-                        remain <= 0
-                          ? "text-[#A8A29E]"
-                          : urgent
-                          ? "text-[#DC2626]"
-                          : "text-[var(--accent)]"
-                      }`}
-                    >
-                      {remain <= 0 ? "已结束" : `剩 ${fmtCountdown(remain)}`}
-                    </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="truncate text-[15px] font-bold text-black" title={mainName}>
+                      {mainName}
+                    </span>
+                    <Badge tone={cat.tone} className="shrink-0">
+                      {cat.label}
+                    </Badge>
+                  </div>
+                  <div className="kh-num mt-0.5 truncate text-[12px] text-[#8E8E93]">
+                    {b.five_stars.length > 0 ? `${b.title} · ` : ""}
+                    {shortSpan(b.start_time, b.end_time, b.start_unix, b.end_unix)}
                   </div>
                 </div>
 
-                <div className="mt-2.5 space-y-1">
-                  {b.five_stars.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className="font-mono text-[10px] font-bold text-[#D97706]">
-                        5★
-                      </span>
-                      {b.five_stars.map((n) => (
-                        <span
-                          key={n}
-                          className="rounded-md bg-[#FFFBEB] px-1.5 py-0.5 text-[11px] font-semibold text-[#92400E]"
-                        >
-                          {n}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                  {b.four_stars.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1">
-                      <span className="font-mono text-[10px] font-semibold text-[#7C3AED]">
-                        4★
-                      </span>
-                      {b.four_stars.map((n) => (
-                        <span
-                          key={n}
-                          className="rounded-md border border-[#EDE9FE] bg-white px-1.5 py-0.5 text-[10.5px] text-[#6D28D9]"
-                        >
-                          {n}
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
+                {b.four_stars.length > 0 && <AvatarStack names={b.four_stars} size={26} max={3} />}
 
-              <div className="mt-2.5 border-t border-[#F5F3EF] pt-2">
-                <div className="flex items-center justify-between font-mono text-[10.5px] text-[#A8A29E]">
-                  <span>{shortRange(b.start_time, b.end_time)}</span>
-                  <span>{pct}%</span>
-                </div>
-                <div className="mt-1 h-[4px] w-full overflow-hidden rounded-full bg-[var(--accent-track)]">
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${pct}%`,
-                      backgroundColor: urgent ? "#C43E4B" : "var(--accent)",
-                    }}
-                  />
+                <div className="w-[64px] shrink-0 text-right">
+                  {r.unit ? (
+                    <BigNumber value={r.value} unit={r.unit} size={22} color={numColor} />
+                  ) : (
+                    <span className="text-[13px] font-bold" style={{ color: numColor }}>
+                      {r.value}
+                    </span>
+                  )}
+                  <div className="mt-0.5 text-[11px] text-[#8E8E93]">
+                    {r.state === "upcoming" ? "开启" : urgent ? "即将结束" : r.state === "active" ? "剩余" : ""}
+                  </div>
                 </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </div>
-    </div>
+    </Widget>
   );
 }

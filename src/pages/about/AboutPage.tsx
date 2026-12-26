@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import {
   Bug,
@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import KuroLogo from "../../components/common/KuroLogo";
 import UpdateCheckerCard from "../../components/common/UpdateCheckerCard";
-import { useGsapStagger } from "../../hooks/useGsapReveal";
+import { HeroWidget, PageHeader, PillButton, TINT, TintWidget, type Tone } from "../../components/ui/ios";
 import type { AppMetaInfo, UpdateCheckResult } from "../../types";
 
 interface AboutPageProps {
@@ -19,38 +19,52 @@ interface AboutPageProps {
   onUpdateCheckResult: (res: UpdateCheckResult) => void;
 }
 
-const HIGHLIGHTS = [
+const HIGHLIGHTS: {
+  icon: typeof ShieldCheck;
+  tone: Tone;
+  title: string;
+  desc: string;
+}[] = [
   {
     icon: ShieldCheck,
-    tag: "ZERO INJECTION",
-    title: "零注入 · 零权限守护",
-    desc: "不修改游戏内存、不替换官方启动器、无需管理员权限，游玩期间零后台游戏扫描。",
+    tone: "blue",
+    title: "零注入",
+    desc: "不改游戏内存、不替换官方启动器、无需管理员权限。",
   },
   {
     icon: Database,
-    tag: "ENCRYPTED SQLITE",
-    title: "本机随机密钥加密库",
-    desc: "数据统一存入用户目录 kurohub.db，DPAPI 隔离保护随机主密钥，磁盘零明文防外部扫描。",
+    tone: "green",
+    title: "加密存储",
+    desc: "数据存入 kurohub.db，随机主密钥经 DPAPI 保护，磁盘零明文。",
   },
   {
     icon: RefreshCw,
-    tag: "AUTO SYNC & PRUNE",
-    title: "双游日历实时同步",
-    desc: "自动对接官方公告与 Wiki，换版本自动拉取新卡池与活动，并自动清理过期旧版残留。",
+    tone: "purple",
+    title: "日历同步",
+    desc: "对接官方公告与 Wiki，换版本自动拉新卡池并清理旧数据。",
   },
   {
     icon: Sparkles,
-    tag: "PORTABLE UPDATER",
-    title: "绿色单文件原地升级",
-    desc: "任意文件夹双击即可运行，每次启动静默检测新版本，支持 GitHub Releases 一键热更新。",
+    tone: "orange",
+    title: "原地升级",
+    desc: "任意目录双击运行，启动静默检测，GitHub 一键更新。",
   },
+];
+
+const FEATURES = [
+  "多账号管理",
+  "抽卡手账 · UIGF",
+  "版本日历",
+  "周期打卡",
+  "多渠道共享",
+  "库街区签到",
+  "桌面提醒",
 ];
 
 export default function AboutPage({
   updateCheckResult,
   onUpdateCheckResult,
 }: AboutPageProps) {
-  const rootRef = useRef<HTMLDivElement>(null);
   const [meta, setMeta] = useState<AppMetaInfo | null>(null);
 
   useEffect(() => {
@@ -59,7 +73,6 @@ export default function AboutPage({
       .catch(() => {});
   }, []);
 
-  useGsapStagger(rootRef, []);
 
   const repoUrl = meta?.repo_url || "https://github.com/kohlarnhin/KuroHub";
   const openUrl = (url: string) => {
@@ -68,120 +81,109 @@ export default function AboutPage({
 
   return (
     <div
-      ref={rootRef}
-      className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col gap-4 pt-1"
+      className="kh-card-scroll mx-auto h-full min-h-0 w-full max-w-[1320px] overflow-y-auto pb-4"
     >
-      {/* 1. 页头 */}
-      <section className="gsap-reveal flex shrink-0 flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="font-mono text-[10.5px] font-semibold tracking-[0.24em] text-[#6A88AC]">
-            ABOUT · KUROHUB
-          </div>
-          <div className="mt-1 flex items-baseline gap-3">
-            <h1 className="text-[32px] font-bold leading-none tracking-tight text-[#0E2240]">
-              关于 KuroHub
-            </h1>
-            <span className="font-light tracking-[0.24em] text-[#6E88A8]">
-              ABOUT
-            </span>
-          </div>
-          <p className="mt-1 text-[12.5px] text-[#5B7290]">
-            项目介绍、架构原则、本地加密数据目录与在线版本检查更新
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => openUrl(`${repoUrl}/releases`)}
-            className="kh-light-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] font-semibold text-[#33527A] transition hover:border-[#9EC9F5] hover:bg-white hover:text-[#1F74DC]"
-          >
-            <Tag className="h-3.5 w-3.5" />
-            历史版本
-          </button>
-          <button
-            type="button"
-            onClick={() => openUrl(`${repoUrl}/issues`)}
-            className="kh-light-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] font-semibold text-[#33527A] transition hover:border-[#9EC9F5] hover:bg-white hover:text-[#1F74DC]"
-          >
-            <Bug className="h-3.5 w-3.5" />
-            反馈建议
-          </button>
-          <button
-            type="button"
-            onClick={() => openUrl(repoUrl)}
-            className="kh-azure-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12px] font-bold"
-          >
-            <ExternalLink className="h-3.5 w-3.5 text-white" />
-            开源仓库
-          </button>
-        </div>
-      </section>
-
-      {/* 2. 主介绍卡 */}
-      <section className="gsap-reveal kh-glass-accent shrink-0 rounded-[22px] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex min-w-0 flex-1 items-start gap-4">
-            <KuroLogo size={54} className="shrink-0" />
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-[22px] font-bold tracking-tight text-[#0E2240]">
-                  KuroHub · 库洛游戏多端同步与账号中心
-                </h2>
-                <span className="rounded-full border border-[#B9DAFC] bg-white/95 px-2.5 py-0.5 font-mono text-[11.5px] font-bold text-[#1D6FD6]">
-                  v{meta?.version || "1.0.1"}
-                </span>
-                <span className="rounded-full border border-[#CBEBD9] bg-[#F1FBF6] px-2.5 py-0.5 text-[11px] font-semibold text-[#168A5B]">
-                  Windows PC · Tauri 2 + Rust + React
-                </span>
-              </div>
-              <p className="mt-1.5 text-[12.5px] leading-relaxed text-[#3C5678]">
-                专为 Windows PC 库洛游戏玩家打造的轻量单文件桌面助手，同时覆盖{" "}
-                <strong className="text-[#0E2240]">《鸣潮》</strong> 与{" "}
-                <strong className="text-[#0E2240]">《战双帕弥什》</strong>
-                ：聚合本机多账号管理与主账号排序、跨服抽卡手账（支持 UIGF 导出）、官方实时版本日历与高难周期打卡、按需开启的 WeGame / Google Play 国际服零额外占盘共享同步、独立库街区多账号签到与按需角色数据查询，以及战双高难节点 Windows 原生桌面提醒。
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. 四列设计原则 */}
-      <section className="grid shrink-0 grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-        {HIGHLIGHTS.map((item) => {
-          const Icon = item.icon;
-          return (
-            <div
-              key={item.tag}
-              className="gsap-reveal kh-glass-card flex flex-col justify-between rounded-[20px] p-4"
+      <PageHeader
+        
+        sub="项目与版本"
+        title="关于 KuroHub"
+        actions={
+          <>
+            <PillButton
+              variant="tinted"
+              onClick={() => openUrl(`${repoUrl}/releases`)}
+              icon={<Tag className="h-3.5 w-3.5" />}
             >
-              <div>
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[9.5px] font-semibold tracking-[0.15em] text-[#7D94B2]">
-                    {item.tag}
+              历史版本
+            </PillButton>
+            <PillButton
+              variant="tinted"
+              onClick={() => openUrl(`${repoUrl}/issues`)}
+              icon={<Bug className="h-3.5 w-3.5" />}
+            >
+              反馈建议
+            </PillButton>
+            <PillButton
+              onClick={() => openUrl(repoUrl)}
+              icon={<ExternalLink className="h-3.5 w-3.5" />}
+            >
+              开源仓库
+            </PillButton>
+          </>
+        }
+      />
+
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
+        {/* 左列：项目主卡 + 四个原则色卡 */}
+        <div className="min-w-0 space-y-4">
+          <HeroWidget tone="blue" >
+            <div className="flex items-center gap-4">
+              <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-[20px] bg-white">
+                <KuroLogo size={46} />
+              </span>
+              <div className="min-w-0">
+                <div className="text-[13px] font-semibold text-white/80">库洛游戏桌面助手</div>
+                <div className="mt-0.5 text-[28px] font-bold leading-tight">KuroHub</div>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <span className="kh-num rounded-full bg-white/25 px-2.5 py-0.5 text-[12px] font-bold">
+                    v{meta?.version || "1.0.1"}
                   </span>
-                  <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#DCEBFA] bg-[#F4F9FF] text-[#1D6FD6]">
-                    <Icon className="h-4 w-4" />
+                  {meta?.is_preview_build && (
+                    <span className="rounded-full bg-[#FF9500] px-2.5 py-0.5 text-[12px] font-bold">
+                      预览版
+                    </span>
+                  )}
+                  <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[12px] font-semibold text-white/90">
+                    Tauri 2 · Rust · React
                   </span>
                 </div>
-                <h3 className="mt-2 text-[14.5px] font-bold text-[#0E2240]">
-                  {item.title}
-                </h3>
-                <p className="mt-1 text-[11.5px] leading-relaxed text-[#5B7290]">
-                  {item.desc}
-                </p>
               </div>
             </div>
-          );
-        })}
-      </section>
 
-      {/* 4. 版本更新与本地加密库面板（承接启动自动检查结果，支持卡片内滚动查看长更新日志） */}
-      <div className="kh-card-scroll min-h-0 flex-1 overflow-y-auto pr-0.5">
-        <UpdateCheckerCard
-          initialResult={updateCheckResult}
-          onCheckResult={onUpdateCheckResult}
-        />
+            <p className="mt-5 text-[14px] leading-relaxed text-white/90">
+              专为 Windows PC 玩家打造的轻量单文件助手，同时覆盖《鸣潮》与《战双帕弥什》。
+            </p>
+
+            <div className="mt-4 flex flex-wrap gap-2">
+              {FEATURES.map((f) => (
+                <span
+                  key={f}
+                  className="rounded-full bg-white/15 px-3 py-1 text-[12.5px] font-semibold text-white"
+                >
+                  {f}
+                </span>
+              ))}
+            </div>
+          </HeroWidget>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {HIGHLIGHTS.map((item) => {
+              const Icon = item.icon;
+              const t = TINT[item.tone];
+              return (
+                <TintWidget key={item.title} tone={item.tone} className="!p-5">
+                  <div className="flex items-center gap-2">
+                    <Icon className="h-[18px] w-[18px]" style={{ color: t.label }} />
+                    <span className="text-[15px] font-bold" style={{ color: t.ink }}>
+                      {item.title}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-[12.5px] leading-relaxed" style={{ color: t.ink, opacity: 0.75 }}>
+                    {item.desc}
+                  </p>
+                </TintWidget>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* 右列：版本更新与数据存储 */}
+        <div className="min-w-0">
+          <UpdateCheckerCard
+            initialResult={updateCheckResult}
+            onCheckResult={onUpdateCheckResult}
+          />
+        </div>
       </div>
     </div>
   );

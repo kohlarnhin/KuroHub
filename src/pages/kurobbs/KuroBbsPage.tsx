@@ -1,17 +1,22 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
-import {
-  BarChart3,
-  CalendarCheck2,
-  GripVertical,
-  Loader2,
-  Plus,
-  Smartphone,
-} from "lucide-react";
+import { CalendarCheck2, GripVertical, Loader2, Plus, RotateCcw } from "lucide-react";
 import NoticeBanner from "../../components/common/NoticeBanner";
-import { useGsapStagger } from "../../hooks/useGsapReveal";
 import { useLongPressCardSort } from "../../hooks/useLongPressCardSort";
+import {
+  BigNumber,
+  EmptyState,
+  HeroWidget,
+  IOS,
+  PageHeader,
+  PillButton,
+  Progress,
+  TintWidget,
+  Toggle,
+  Widget,
+  WidgetHeader,
+} from "../../components/ui/ios";
 import type {
   BannerNotice,
   KuroBbsAccountPatch,
@@ -25,6 +30,41 @@ import type {
 import KuroBbsAccountCard from "./KuroBbsAccountCard";
 import KuroBbsLoginModal from "./KuroBbsLoginModal";
 import KuroBbsRoleDetailModal from "./KuroBbsRoleDetailModal";
+
+function accLabel(acc: KuroBbsAccountView) {
+  return acc.remark.trim() || acc.user_name.trim() || acc.mobile_masked || `ID ${acc.user_id}`;
+}
+
+function isDone(status: string) {
+  return status === "ok" || status === "already";
+}
+
+/** 全部账号今日签到汇总（与卡片内进度同一口径） */
+function computeToday(accounts: KuroBbsAccountView[], today: string) {
+  let total = 0;
+  let done = 0;
+  let failed = 0;
+  for (const a of accounts) {
+    if (a.signin_bbs) {
+      total += 1;
+      if (a.last_bbs_signin_date === today) done += 1;
+    }
+    for (const r of a.roles) {
+      const gameOn = (r.game_id === 3 && a.signin_wuwa) || (r.game_id === 2 && a.signin_pgr);
+      if (!gameOn || !r.enabled_signin) continue;
+      total += 1;
+      if (r.last_signin_date === today && isDone(r.last_signin_status)) done += 1;
+      else if (r.last_signin_status === "error") failed += 1;
+    }
+  }
+  return { total, done, failed, pending: Math.max(0, total - done - failed) };
+}
+
+const LOG_COLOR: Record<string, string> = {
+  ok: IOS.green,
+  already: IOS.blue,
+  error: IOS.red,
+};
 
 export default function KuroBbsPage() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -75,8 +115,6 @@ export default function KuroBbsPage() {
       unlistenPromise.then((fn) => fn());
     };
   }, [loadLocalState]);
-
-  useGsapStagger(rootRef, [loading]);
 
   const accounts = state?.accounts ?? [];
   const today = state?.today ?? "";
@@ -183,7 +221,7 @@ export default function KuroBbsPage() {
         accountId,
       });
       setState(next);
-      setNotice({ type: "ok", text: "已刷新该账号的鸣潮/战双绑定角色与今日状态。" });
+      setNotice({ type: "ok", text: "已刷新绑定角色与今日状态。" });
     } catch (err) {
       setNotice({ type: "error", text: String(err) });
       loadLocalState();
@@ -304,171 +342,233 @@ export default function KuroBbsPage() {
     />
   );
 
+  const todayStats = useMemo(() => computeToday(accounts, today), [accounts, today]);
+  const expired = accounts.filter((a) => a.token_invalid);
+  const logs = (state?.recent_logs ?? []).slice(0, 8);
+
+  const openAdd = () => {
+    setReloginAcc(null);
+    setLoginOpen(true);
+  };
+
   return (
     <div
       ref={rootRef}
-      className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col gap-4 pt-1"
+      className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col pt-1"
     >
-      {/* 1. 页头与全局控制 */}
-      <section className="gsap-reveal flex shrink-0 flex-wrap items-end justify-between gap-3">
-        <div>
-          <div className="font-mono text-[10.5px] font-semibold tracking-[0.24em] text-[#6A88AC]">
-            KUROBBS · INDEPENDENT ACCOUNTS
-          </div>
-          <div className="mt-1 flex items-baseline gap-3">
-            <h1 className="text-[32px] font-bold leading-none tracking-tight text-[#0E2240]">
-              库街区
-            </h1>
-            <span className="font-light tracking-[0.24em] text-[#6E88A8]">
-              CHECK-IN & DATA
-            </span>
-          </div>
-          <p className="mt-1.5 text-[12.5px] text-[#5B7290]">
-            独立多账号管理（不与本地鸣潮/战双账号绑定）· 卡片内查看签到进度，点击角色「数据」按需查询波片、周期挑战与版本资源
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={handleToggleGlobalAuto}
-            className={`kh-light-pill inline-flex items-center gap-2 rounded-xl px-3.5 py-2 text-[12.5px] font-semibold transition ${
-              state?.auto_signin_enabled
-                ? "border-[#A9D1F7] text-[#1761C4]"
-                : "text-[#6B819E]"
-            }`}
-            title="软件启动或跨日时，自动为勾选了自动签到的账号完成当日签到"
-          >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                state?.auto_signin_enabled ? "bg-[#16B37D]" : "bg-[#B6C7DC]"
-              }`}
-            />
-            每日自动签到：{state?.auto_signin_enabled ? "已开启" : "已关闭"}
-          </button>
-
-          <button
-            type="button"
-            onClick={handleCheckinAll}
-            disabled={busyAll || accounts.length === 0}
-            className="kh-light-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-semibold text-[#1B68C9] transition hover:border-[#8DC0F5] hover:bg-white disabled:opacity-45"
-          >
-            {busyAll ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            ) : (
-              <CalendarCheck2 className="h-3.5 w-3.5" />
-            )}
-            一键全部签到
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setReloginAcc(null);
-              setLoginOpen(true);
-            }}
-            className="kh-azure-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold"
-          >
-            <Plus className="h-4 w-4" />
-            添加库街区账号
-          </button>
-        </div>
-      </section>
-
-      {/* 次级说明条 */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 text-[12px] text-[#5B7290]">
-        <div className="flex flex-wrap items-center gap-4">
-          <span>
-            已登录账号{" "}
-            <strong className="font-mono font-bold text-[#0E2240]">
-              {accounts.length}
-            </strong>{" "}
-            个
-          </span>
-          <span className="inline-flex items-center gap-1 text-[#466B98]">
-            <BarChart3 className="h-3.5 w-3.5 text-[#1F74DC]" />
-            角色资源与周期数据仅在点击「数据」时主动拉取，进入本页绝不自动刷新
-          </span>
-        </div>
-
-        {canReorder && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-[#EAF4FF] px-2.5 py-0.5 text-[11px] font-medium text-[#1D64C2]">
-            <GripVertical className="h-3 w-3" />
-            长按卡片拖动排序
-          </span>
-        )}
-      </div>
+      <PageHeader
+        className="shrink-0"
+        sub={
+          accounts.length > 0
+            ? `${accounts.length} 个账号 · 今日 ${todayStats.done}/${todayStats.total} 已签`
+            : "独立登录，不绑定本机账号"
+        }
+        title="库街区"
+        actions={
+          <>
+            <PillButton
+              variant="tinted"
+              onClick={handleCheckinAll}
+              disabled={busyAll || accounts.length === 0}
+              icon={
+                busyAll ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <CalendarCheck2 className="h-3.5 w-3.5" />
+                )
+              }
+            >
+              全部签到
+            </PillButton>
+            <PillButton onClick={openAdd} icon={<Plus className="h-4 w-4" />}>
+              添加账号
+            </PillButton>
+          </>
+        }
+      />
 
       {notice && (
-        <div className="shrink-0">
+        <div className="mb-3 shrink-0">
           <NoticeBanner notice={notice} onDismiss={() => setNotice(null)} />
         </div>
       )}
 
-      {/* 2. 全宽多账号卡片网格（内部悬停滚动，无签到记录侧栏） */}
-      <div
-        ref={scrollRef}
-        className="kh-card-scroll -mx-3 min-h-0 flex-1 overflow-y-auto px-3 pb-4 pt-1"
-      >
-        {loading && !state ? (
-          <div className="kh-glass-card flex flex-col items-center justify-center rounded-[22px] py-20 text-[#5B7290]">
-            <Loader2 className="h-6 w-6 animate-spin text-[#1F74DC]" />
-            <div className="mt-2.5 text-[13px]">正在读取本地库街区账号...</div>
-          </div>
-        ) : sortedAccounts.length === 0 ? (
-          <div className="kh-glass-card flex h-full min-h-[360px] flex-col items-center justify-center rounded-[22px] px-8 py-12 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-[#EAF4FF] text-[#1F74DC]">
-              <Smartphone className="h-7 w-7" />
+      <div className="flex min-h-0 flex-1 gap-4">
+        {/* 左列：汇总小组件 */}
+        <aside className="kh-card-scroll -ml-3 w-[308px] shrink-0 space-y-4 overflow-y-auto pb-4 pl-3 pr-0.5">
+          <HeroWidget tone="green" className="p-5">
+            <div className="text-[13px] font-semibold text-white/85">今日签到</div>
+            <div className="mt-2 flex items-end justify-between gap-3">
+              <BigNumber value={todayStats.done} unit={`/ ${todayStats.total}`} size={48} />
+              <div className="pb-1 text-[12.5px] text-white/80">
+                {todayStats.total === 0
+                  ? "未勾选签到项"
+                  : todayStats.done >= todayStats.total
+                    ? "全部完成"
+                    : `还差 ${todayStats.total - todayStats.done} 项`}
+              </div>
             </div>
-            <h2 className="mt-4 text-[17px] font-bold text-[#0E2240]">
-              还没有添加库街区账号
-            </h2>
-            <p className="mt-2 max-w-[480px] text-[12.5px] leading-relaxed text-[#5B7290]">
-              支持使用多个库洛通行证手机号通过<strong>短信验证码</strong>独立登录，不与本机鸣潮/战双账号耦合。每个账号卡片内可自由选择只签鸣潮、只签战双或全签，也可随时按需查看角色波片/血清、周期挑战与版本星声资源。
-            </p>
-            <button
-              type="button"
-              onClick={() => {
-                setReloginAcc(null);
-                setLoginOpen(true);
-              }}
-              className="kh-azure-btn mt-5 inline-flex items-center gap-1.5 rounded-xl px-5 py-2.5 text-[13px] font-bold"
-            >
-              <Plus className="h-4 w-4" />
-              手机验证码登录第一个账号
-            </button>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {sortedAccounts.map((acc) => {
-              const isDraggingSlot = draggingKey === acc.id;
-              const isHolding = holdingKey === acc.id && !isDraggingSlot;
-              return (
-                <div
-                  key={acc.id}
-                  ref={registerItemRef(acc.id)}
-                  onPointerDown={getCardPointerDown(acc.id, false)}
-                  className={`relative rounded-[20px] transition-transform duration-150 ${
-                    isHolding ? "scale-[0.985]" : ""
-                  }`}
-                >
-                  {isDraggingSlot ? (
-                    <div className="relative h-full rounded-[20px] border-2 border-dashed border-[#4BA4F2]/80 bg-[#EAF4FF]/65">
-                      <div className="pointer-events-none opacity-0">
-                        {renderCard(acc)}
-                      </div>
-                      <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[12.5px] font-semibold text-[#1F74DC]">
-                        松手放置于此
-                      </div>
-                    </div>
-                  ) : (
-                    renderCard(acc, { isHolding })
-                  )}
+            <Progress
+              className="mt-3"
+              value={todayStats.total > 0 ? todayStats.done / todayStats.total : 0}
+              color="#fff"
+              track="rgba(255,255,255,.25)"
+            />
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <div className="rounded-[18px] bg-white/15 px-3.5 py-2.5">
+                <div className="text-[12px] text-white/75">待签</div>
+                <div className="kh-num mt-0.5 text-[20px] font-bold">{todayStats.pending}</div>
+              </div>
+              <div className="rounded-[18px] bg-white/15 px-3.5 py-2.5">
+                <div className="text-[12px] text-white/75">失败</div>
+                <div className="kh-num mt-0.5 text-[20px] font-bold">{todayStats.failed}</div>
+              </div>
+            </div>
+          </HeroWidget>
+
+          <Widget className="p-5">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <div className="text-[15px] font-semibold text-black">每日自动签到</div>
+                <div className="mt-0.5 truncate text-[12.5px] text-[#8E8E93]">
+                  {state?.last_auto_run_date ? `上次运行 ${state.last_auto_run_date}` : "启动或跨日时自动签到"}
                 </div>
-              );
-            })}
+              </div>
+              <Toggle
+                label="每日自动签到"
+                checked={Boolean(state?.auto_signin_enabled)}
+                disabled={!state}
+                onChange={() => handleToggleGlobalAuto()}
+              />
+            </div>
+          </Widget>
+
+          {expired.length > 0 && (
+            <TintWidget tone="red" className="p-5">
+              <WidgetHeader label="登录过期" tone="red" right={`${expired.length} 个`} />
+              <div className="mt-2.5 space-y-2">
+                {expired.map((a) => (
+                  <div key={a.id} className="flex items-center gap-2.5 rounded-[18px] bg-white/70 px-3 py-2">
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-[13px] font-semibold text-black">{accLabel(a)}</div>
+                      <div className="truncate text-[11.5px] text-[#8E8E93]">重新登录后恢复签到</div>
+                    </div>
+                    <PillButton
+                      size="sm"
+                      icon={<RotateCcw className="h-3 w-3" />}
+                      onClick={() => {
+                        setReloginAcc(a);
+                        setLoginOpen(true);
+                      }}
+                    >
+                      重登
+                    </PillButton>
+                  </div>
+                ))}
+              </div>
+            </TintWidget>
+          )}
+
+          <Widget className="p-5">
+            <WidgetHeader label="最近签到" />
+            {logs.length === 0 ? (
+              <div className="mt-2 text-[13px] text-[#8E8E93]">暂无记录</div>
+            ) : (
+              <div className="mt-1.5">
+                {logs.map((l, i) => (
+                  <div
+                    key={`${l.time}-${i}`}
+                    className="flex items-start gap-2.5 border-b border-[#F0F0F3] py-2 last:border-0"
+                    title={l.message}
+                  >
+                    <span
+                      className="mt-[6px] h-2 w-2 shrink-0 rounded-full"
+                      style={{ background: LOG_COLOR[l.status] ?? IOS.gray }}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate text-[13px] font-semibold text-black">
+                          {l.account_label} · {l.target}
+                        </span>
+                        <span className="kh-num shrink-0 text-[11.5px] text-[#8E8E93]">
+                          {l.time.length >= 16 ? l.time.slice(5, 16) : l.time}
+                        </span>
+                      </div>
+                      <div className="truncate text-[12px] text-[#8E8E93]">{l.message}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Widget>
+        </aside>
+
+        {/* 右侧：账号卡片 */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <div className="mb-3 flex shrink-0 items-center justify-between gap-3 text-[12.5px] text-[#8E8E93]">
+            <span>角色数据仅在点「数据」时拉取</span>
+            {canReorder && (
+              <span className="inline-flex items-center gap-1">
+                <GripVertical className="h-3.5 w-3.5" />
+                长按卡片拖动排序
+              </span>
+            )}
           </div>
-        )}
+
+          <div
+            ref={scrollRef}
+            className="kh-card-scroll -mx-3 min-h-0 flex-1 overflow-y-auto px-3 pb-4"
+          >
+            {loading && !state ? (
+              <Widget className="flex flex-col items-center justify-center py-20 text-[#8E8E93]">
+                <Loader2 className="h-6 w-6 animate-spin text-[#007AFF]" />
+                <div className="mt-2.5 text-[13px]">正在读取本地账号…</div>
+              </Widget>
+            ) : sortedAccounts.length === 0 ? (
+              <Widget className="flex min-h-[360px] items-center justify-center">
+                <EmptyState
+                  title="还没有库街区账号"
+                  hint="用库洛通行证手机号验证码登录，可添加多个账号，分别选择签哪个游戏"
+                  action={
+                    <PillButton onClick={openAdd} icon={<Plus className="h-4 w-4" />}>
+                      添加账号
+                    </PillButton>
+                  }
+                />
+              </Widget>
+            ) : (
+              <div className="grid grid-cols-2 gap-4 pb-2">
+                {sortedAccounts.map((acc) => {
+                  const isDraggingSlot = draggingKey === acc.id;
+                  const isHolding = holdingKey === acc.id && !isDraggingSlot;
+                  return (
+                    <div
+                      key={acc.id}
+                      ref={registerItemRef(acc.id)}
+                      onPointerDown={getCardPointerDown(acc.id, false)}
+                      className={`relative rounded-[26px] transition-transform duration-150 ${
+                        isHolding ? "scale-[0.985]" : ""
+                      }`}
+                    >
+                      {isDraggingSlot ? (
+                        <div className="relative h-full rounded-[26px] border-2 border-dashed border-[#007AFF]/35 bg-[#E9F2FF]">
+                          <div className="pointer-events-none opacity-0">
+                            {renderCard(acc)}
+                          </div>
+                          <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-[13px] font-semibold text-[#007AFF]">
+                            松手放在这里
+                          </div>
+                        </div>
+                      ) : (
+                        renderCard(acc, { isHolding })
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
       </div>
 
       {/* 长按拖动浮层卡片 */}
@@ -480,10 +580,10 @@ export default function KuroBbsPage() {
             left: 0,
             top: 0,
             width: floatingBox.width,
-            transform: `translate3d(${floatingBox.x}px, ${floatingBox.y}px, 0) scale(1.025)`,
+            transform: `translate3d(${floatingBox.x}px, ${floatingBox.y}px, 0) scale(1.02)`,
             willChange: "transform",
           }}
-          className="pointer-events-none z-50 rounded-[20px] shadow-[0_24px_56px_rgba(24,80,150,0.24)] ring-2 ring-[#2993EC]/70"
+          className="pointer-events-none z-50 rounded-[26px] shadow-[0_20px_48px_rgba(0,0,0,0.16)]"
         >
           {renderCard(draggingItem, { isFloatingOverlay: true })}
         </div>
@@ -503,7 +603,7 @@ export default function KuroBbsPage() {
         }}
       />
 
-      {/* 按需查看单角色实时数据 / 周期挑战 / 版本资源简报弹窗 */}
+      {/* 按需查看单角色数据弹窗 */}
       <KuroBbsRoleDetailModal
         open={inspectTarget !== null}
         accountId={inspectTarget?.accountId ?? null}

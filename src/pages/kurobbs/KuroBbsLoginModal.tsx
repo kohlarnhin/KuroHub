@@ -1,12 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import {
-  KeyRound,
-  Loader2,
-  ShieldCheck,
-  Smartphone,
-  X,
-} from "lucide-react";
+import { KeyRound, Loader2, ShieldCheck, Smartphone, X } from "lucide-react";
+import { PillButton, Segmented } from "../../components/ui/ios";
 import type {
   KuroBbsAccountView,
   KuroBbsStateView,
@@ -288,185 +283,158 @@ export default function KuroBbsLoginModal({
     }
   };
 
+  const fieldCls =
+    "mt-1.5 w-full rounded-[14px] bg-[#F5F6F9] px-4 py-2.5 text-[14px] text-black outline-none placeholder:text-[#AEAEB2] focus:ring-2 focus:ring-[#007AFF]/30 select-text";
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D2144]/35 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
       onClick={onClose}
     >
       <div
-        className="kh-glass-card w-full max-w-[460px] rounded-[24px] p-6"
+        className="w-full max-w-[440px] rounded-[28px] bg-white p-6 shadow-[0_24px_64px_rgba(0,0,0,0.18)]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-3">
-          <div>
-            <div className="font-mono text-[10px] font-semibold tracking-[0.2em] text-[#6A88AC]">
-              KUROBBS · MULTI-ACCOUNT LOGIN
-            </div>
-            <h2 className="mt-1 text-[20px] font-bold text-[#0E2240]">
+          <div className="min-w-0">
+            <h2 className="truncate text-[17px] font-bold text-black">
               {reloginAccount
                 ? `重新登录 · ${reloginAccount.remark || reloginAccount.user_name}`
                 : "添加库街区账号"}
             </h2>
-            <p className="mt-1 text-[12px] text-[#5B7290]">
-              独立登录存储，不与鸣潮/战双本地账号耦合；凭据经 Windows DPAPI 加密存本机
+            <p className="mt-1 text-[13px] text-[#8E8E93]">
+              独立存储，凭据加密保存在本机
             </p>
           </div>
-
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl text-[#6B819E] transition hover:bg-[#EAF4FF] hover:text-[#0F1F38]"
+            aria-label="关闭"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#F2F2F7] text-[#8E8E93] transition-colors hover:bg-[#E8E8ED] hover:text-black"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* 登录方式切换 */}
-        <div className="kh-light-pill mt-4 inline-flex w-full items-center rounded-full p-1 text-[12.5px]">
-          <button
-            type="button"
-            onClick={() => {
-              setMode("sms");
-              setErrorText(null);
-            }}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 transition ${
-              mode === "sms"
-                ? "bg-gradient-to-r from-[#1D6FD6] to-[#34A4EE] font-semibold text-white shadow-sm"
-                : "font-medium text-[#566C8A] hover:text-[#0F1F38]"
-            }`}
-          >
-            <Smartphone className="h-3.5 w-3.5" />
-            手机验证码登录
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setMode("token");
-              setErrorText(null);
-            }}
-            className={`flex flex-1 items-center justify-center gap-1.5 rounded-full py-1.5 transition ${
-              mode === "token"
-                ? "bg-gradient-to-r from-[#1D6FD6] to-[#34A4EE] font-semibold text-white shadow-sm"
-                : "font-medium text-[#566C8A] hover:text-[#0F1F38]"
-            }`}
-          >
-            <KeyRound className="h-3.5 w-3.5" />
-            Token 导入（备选）
-          </button>
-        </div>
+        <Segmented
+          className="mt-4 flex w-full [&>button]:flex-1"
+          value={mode}
+          onChange={(v) => {
+            setMode(v);
+            setErrorText(null);
+          }}
+          options={[
+            {
+              value: "sms",
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  <Smartphone className="h-3.5 w-3.5" />
+                  验证码登录
+                </span>
+              ),
+            },
+            {
+              value: "token",
+              label: (
+                <span className="inline-flex items-center gap-1.5">
+                  <KeyRound className="h-3.5 w-3.5" />
+                  Token 导入
+                </span>
+              ),
+            },
+          ]}
+        />
 
         <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
           {mode === "sms" ? (
             <>
               <div>
-                <label className="block text-[12px] font-semibold text-[#2E486B]">
-                  库洛通行证手机号
-                </label>
+                <label className="block text-[13px] text-[#8E8E93]">手机号</label>
                 <input
                   type="tel"
                   maxLength={11}
                   value={mobile}
                   onChange={(e) => setMobile(e.target.value.replace(/\D/g, ""))}
-                  placeholder="请输入 11 位手机号（支持多手机号分别添加）"
-                  className="mt-1.5 w-full rounded-xl border border-[#C7E0F8] bg-white px-3.5 py-2.5 font-mono text-[13px] text-[#0F1F38] placeholder:font-sans placeholder:text-[#8DA2BD] outline-none transition focus:border-[#1F74DC] select-text"
+                  placeholder="11 位库洛通行证手机号"
+                  className={`${fieldCls} kh-num`}
                 />
               </div>
 
               <div>
-                <label className="block text-[12px] font-semibold text-[#2E486B]">
-                  短信验证码
-                </label>
+                <label className="block text-[13px] text-[#8E8E93]">短信验证码</label>
                 <div className="mt-1.5 flex items-center gap-2">
                   <input
                     type="text"
                     maxLength={8}
                     value={smsCode}
                     onChange={(e) => setSmsCode(e.target.value.trim())}
-                    placeholder="输入 6 位短信验证码"
-                    className="min-w-0 flex-1 rounded-xl border border-[#C7E0F8] bg-white px-3.5 py-2.5 font-mono text-[13px] text-[#0F1F38] placeholder:font-sans placeholder:text-[#8DA2BD] outline-none transition focus:border-[#1F74DC] select-text"
+                    placeholder="6 位验证码"
+                    className={`${fieldCls} kh-num mt-0 min-w-0 flex-1`}
                   />
-                  <button
-                    type="button"
+                  <PillButton
+                    variant="tinted"
+                    className="shrink-0 py-2.5"
                     onClick={handleSendSms}
                     disabled={sendingSms || countdown > 0 || mobile.length !== 11}
-                    className="shrink-0 rounded-xl border border-[#BCD9F6] bg-[#F1F8FF] px-3.5 py-2.5 text-[12.5px] font-semibold text-[#1B68C9] transition hover:border-[#1F74DC] hover:bg-[#E4F2FF] disabled:opacity-45"
+                    icon={sendingSms ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : undefined}
                   >
-                    {sendingSms ? (
-                      <span className="inline-flex items-center gap-1">
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        发送中
-                      </span>
-                    ) : countdown > 0 ? (
-                      `${countdown}s 后重发`
-                    ) : (
-                      "获取验证码"
-                    )}
-                  </button>
+                    {sendingSms ? "发送中" : countdown > 0 ? `${countdown}s 后重发` : "获取验证码"}
+                  </PillButton>
                 </div>
               </div>
             </>
           ) : (
             <div>
-              <label className="block text-[12px] font-semibold text-[#2E486B]">
-                库街区 Token
-              </label>
+              <label className="block text-[13px] text-[#8E8E93]">库街区 Token</label>
               <textarea
                 rows={3}
                 value={manualToken}
                 onChange={(e) => setManualToken(e.target.value)}
-                placeholder="粘贴库街区请求头中的 token（eyJhbGci...）"
-                className="mt-1.5 w-full resize-none rounded-xl border border-[#C7E0F8] bg-white px-3.5 py-2.5 font-mono text-[12px] text-[#0F1F38] placeholder:font-sans placeholder:text-[#8DA2BD] outline-none transition focus:border-[#1F74DC] select-text"
+                placeholder="粘贴请求头中的 token（eyJhbGci…）"
+                className={`${fieldCls} resize-none font-mono text-[12.5px]`}
               />
             </div>
           )}
 
           <div>
-            <label className="block text-[12px] font-semibold text-[#2E486B]">
-              自定义备注（选填）
-            </label>
+            <label className="block text-[13px] text-[#8E8E93]">备注（选填）</label>
             <input
               type="text"
               value={remark}
               onChange={(e) => setRemark(e.target.value)}
-              placeholder="例如：鸣潮主号 / 战双专号（便于多手机号区分）"
-              className="mt-1.5 w-full rounded-xl border border-[#C7E0F8] bg-white px-3.5 py-2 text-[12.5px] text-[#0F1F38] placeholder:text-[#8DA2BD] outline-none transition focus:border-[#1F74DC] select-text"
+              placeholder="如：鸣潮主号 / 战双专号"
+              className={fieldCls}
             />
           </div>
 
           {infoText && (
-            <div className="rounded-xl border border-[#C6E1FA] bg-[#F1F8FF] px-3.5 py-2 text-[12px] text-[#1D63BD]">
+            <div className="rounded-[14px] bg-[#E9F2FF] px-4 py-2.5 text-[13px] text-[#0A3D91]">
               {infoText}
             </div>
           )}
 
           {errorText && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-[12px] text-rose-700">
+            <div className="rounded-[14px] bg-[#FFF0EE] px-4 py-2.5 text-[13px] text-[#D7372B]">
               {errorText}
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-2">
-            <span className="inline-flex items-center gap-1 text-[11px] text-[#7D94B2]">
-              <ShieldCheck className="h-3.5 w-3.5 text-[#1F74DC]" />
-              仅直连 api.kurobbs.com，不触碰游戏进程
+          <div className="flex items-center justify-between gap-3 pt-2">
+            <span className="inline-flex min-w-0 items-center gap-1 truncate text-[12px] text-[#8E8E93]">
+              <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-[#34C759]" />
+              仅直连 api.kurobbs.com
             </span>
-
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={onClose}
-                className="rounded-xl border border-[#CBE0F7] bg-white px-4 py-2 text-[12.5px] font-medium text-[#526784] transition hover:text-[#0F1F38]"
-              >
+            <div className="flex shrink-0 items-center gap-2">
+              <PillButton variant="plain" onClick={onClose}>
                 取消
-              </button>
-              <button
+              </PillButton>
+              <PillButton
                 type="submit"
                 disabled={submitting}
-                className="kh-azure-btn inline-flex items-center gap-1.5 rounded-xl px-5 py-2 text-[12.5px] font-bold disabled:opacity-50"
+                icon={submitting ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : undefined}
               >
-                {submitting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                登录并识别角色
-              </button>
+                登录
+              </PillButton>
             </div>
           </div>
         </form>

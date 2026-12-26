@@ -1,8 +1,6 @@
-﻿import React from "react";
+import React from "react";
 import {
-  ArrowRight,
   Check,
-  Clock,
   Copy,
   Crown,
   Download,
@@ -14,20 +12,14 @@ import {
   Pencil,
   Star,
 } from "lucide-react";
-import RegionBadge from "../../components/common/RegionBadge";
+import { Badge, PillButton, RoleAvatar, Tile, type Tone } from "../../components/ui/ios";
 import type { MachineAccountInfo } from "../../types";
 import { fmtGamepadTime, fmtLoginTime } from "../../utils/format";
 
-const CHANNEL_BADGE: Record<string, { label: string; cls: string }> = {
-  cn: { label: "官服", cls: "bg-[#ECFDF5] text-[#15803D] border-[#D1FAE5]" },
-  wegame: {
-    label: "WeGame",
-    cls: "bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]",
-  },
-  gp: {
-    label: "Google Play",
-    cls: "bg-[var(--accent-soft)] text-[var(--accent)] border-[var(--accent-border)]",
-  },
+const CHANNEL_BADGE: Record<string, { label: string; tone: Tone }> = {
+  cn: { label: "官服", tone: "green" },
+  wegame: { label: "WeGame", tone: "orange" },
+  gp: { label: "Google Play", tone: "blue" },
 };
 
 function primaryName(acc: MachineAccountInfo): string {
@@ -38,10 +30,16 @@ function primaryName(acc: MachineAccountInfo): string {
     : "国服账号";
 }
 
-function avatarLetter(acc: MachineAccountInfo): string {
-  const src = acc.alias.trim() || acc.role_name.trim();
-  if (src) return Array.from(src)[0].toUpperCase();
-  return acc.region === "global" ? "G" : "国";
+function regionLabel(acc: MachineAccountInfo): string {
+  if (acc.region !== "global") return "国服";
+  return acc.server_label && acc.server_label !== "国际服"
+    ? acc.server_label.replace("国际服 · ", "国际·")
+    : "国际服";
+}
+
+/** 最近有渠道登录记录即视为「在线」 */
+export function isAccountOnline(acc: MachineAccountInfo): boolean {
+  return acc.recently_logged_in_channels.length > 0;
 }
 
 interface AccountCardProps {
@@ -65,6 +63,55 @@ interface AccountCardProps {
   onOpenGacha: (accountKey: string | null) => void;
   onFetchGacha: () => void;
 }
+
+function IconBtn({
+  title,
+  onClick,
+  children,
+}: {
+  title: string;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      title={title}
+      className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F2F2F7] text-[#8E8E93] transition-colors hover:bg-[#E8E8ED] hover:text-black"
+    >
+      {children}
+    </button>
+  );
+}
+
+function DataTile({
+  label,
+  value,
+  hint,
+  color,
+}: {
+  label: string;
+  value: React.ReactNode;
+  hint?: React.ReactNode;
+  color?: string;
+}) {
+  return (
+    <Tile className="min-w-0">
+      <div className="truncate text-[12px] text-[#8E8E93]">{label}</div>
+      <div
+        className="kh-num mt-1 truncate text-[17px] font-bold leading-tight"
+        style={{ color: color ?? "#000" }}
+      >
+        {value}
+      </div>
+      <div className="mt-0.5 truncate text-[11.5px] text-[#8E8E93]">{hint || "\u00a0"}</div>
+    </Tile>
+  );
+}
+
+const inputCls =
+  "w-full rounded-full bg-white px-4 py-2 text-[13px] text-black outline-none placeholder:text-[#AEAEB2] focus:ring-2 focus:ring-[#007AFF]/30 select-text";
 
 export default function AccountCard({
   acc,
@@ -94,281 +141,217 @@ export default function AccountCard({
     acc.alias.trim() !== acc.role_name.trim();
   const gamepadStr = fmtGamepadTime(acc.gamepad_seconds);
   const isMain = Boolean(acc.is_main);
+  const online = isAccountOnline(acc);
+  const gs = acc.gacha_archived ? acc.gacha_summary : null;
+
+  const towerValue =
+    acc.tower_season || acc.ship_tower_season
+      ? [acc.tower_season ? `S${acc.tower_season}` : null, acc.ship_tower_season ? `S${acc.ship_tower_season}` : null]
+          .filter(Boolean)
+          .join(" / ")
+      : "--";
+  const towerHint =
+    acc.tower_season && acc.ship_tower_season
+      ? "深塔 / 海墟"
+      : acc.ship_tower_season
+        ? "海墟"
+        : acc.title_count > 0
+          ? `${acc.title_count} 个称号`
+          : "暂无记录";
+
+  const extras: React.ReactNode[] = [];
+  if (acc.gacha_pool_opened > 0) extras.push(<span key="pool">曾开 {acc.gacha_pool_opened} 个卡池</span>);
+  if (acc.tower_season && acc.title_count > 0) extras.push(<span key="title">{acc.title_count} 个称号</span>);
+  if (gamepadStr)
+    extras.push(
+      <span key="pad" className="inline-flex items-center gap-1">
+        <Gamepad2 className="h-3 w-3" />
+        手柄 {gamepadStr}
+      </span>
+    );
 
   return (
     <div
-      className={`kh-glass-card group flex h-full flex-col justify-between rounded-[20px] p-5 transition ${
-        isMain ? "ring-1 ring-[#1F74DC]/45" : ""
-      } ${
-        canReorder && !isEditing && !isFloatingOverlay
-          ? "cursor-grab active:cursor-grabbing"
-          : ""
-      } ${isHolding ? "ring-2 ring-[#2993EC]/55" : ""}`}
+      className={`kh-widget flex h-full flex-col rounded-[26px] bg-white p-5 ${
+        canReorder && !isEditing && !isFloatingOverlay ? "cursor-grab active:cursor-grabbing" : ""
+      } ${isHolding ? "ring-2 ring-[#007AFF]/40" : ""}`}
     >
-      <div>
-        {/* 顶部名片 + 排序与主账号按钮 */}
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-3">
-            <div
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[15px] font-bold ${
-                isMain
-                  ? "bg-gradient-to-br from-[#1D6FD6] to-[#3FB8F4] text-white shadow-sm"
-                  : "border border-[#CBE0F7] bg-[#F3F8FF] text-[#1D5EB5]"
-              }`}
-            >
-              {avatarLetter(acc)}
-            </div>
+      {/* 头部：头像 + 名字 + 徽章 */}
+      <div className="flex items-start gap-3.5">
+        <RoleAvatar name={title} size={52} ring={isMain ? "#007AFF" : undefined} />
 
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="truncate text-[15px] font-bold text-[#0F1F38]">
-                  {title}
-                </span>
-                {isMain && (
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-[#FFF4DC] px-2 py-0.5 text-[10.5px] font-bold text-[#A86A12]">
-                    <Crown className="h-2.5 w-2.5" />
-                    主账号
-                  </span>
-                )}
-                {showSubRoleName && (
-                  <span className="truncate text-[11.5px] text-[#8297B2]">
-                    ({acc.role_name})
-                  </span>
-                )}
-                {acc.role_level !== null && (
-                  <span className="rounded-md bg-[#EAF4FF] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#1E68C8]">
-                    Lv.{acc.role_level}
-                  </span>
-                )}
-              </div>
-
-              <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                <RegionBadge
-                  region={acc.region}
-                  serverLabel={acc.server_label}
-                />
-                <button
-                  onClick={() => onCopyUid(acc.uid)}
-                  className="inline-flex items-center gap-1 rounded-md px-1 py-0.5 font-mono text-[11.5px] text-[#6B819E] transition hover:bg-[#EAF4FF] hover:text-[#1F74DC]"
-                  title="点击复制 UID"
-                >
-                  UID {acc.uid}
-                  {copiedUid === acc.uid ? (
-                    <Check className="h-3 w-3 text-[#16A34A]" />
-                  ) : (
-                    <Copy className="h-2.5 w-2.5 opacity-60" />
-                  )}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex shrink-0 items-center gap-0.5">
-            {canReorder && !isEditing && (
-              <span
-                className="flex items-center justify-center rounded-lg p-1 text-[#9CB2CE] transition group-hover:text-[#1F74DC]"
-                title="长按卡片拖动排序"
-              >
-                <GripVertical className="h-3.5 w-3.5" />
+        <div className="min-w-0 flex-1">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-[17px] font-bold text-black">{title}</span>
+            {acc.role_level !== null && (
+              <span className="kh-num shrink-0 text-[12px] font-semibold text-[#8E8E93]">
+                Lv.{acc.role_level}
               </span>
             )}
-            {!acc.hidden && !isMain && (
-              <button
-                type="button"
-                onClick={onSetMain}
-                className="rounded-lg p-1.5 text-[#7D94B2] transition hover:bg-[#FFF4DC] hover:text-[#B47614]"
-                title="设为主账号（首页默认展示此账号）"
-              >
-                <Crown className="h-3.5 w-3.5" />
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={onToggleEdit}
-              className="rounded-lg p-1.5 text-[#7D94B2] transition hover:bg-[#EAF4FF] hover:text-[#1F74DC]"
-              title="编辑备注与备忘"
-            >
-              <Pencil className="h-3.5 w-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={onToggleHidden}
-              className="rounded-lg p-1.5 text-[#7D94B2] transition hover:bg-[#EAF4FF] hover:text-[#1F74DC]"
-              title={acc.hidden ? "恢复显示" : "隐藏账号"}
-            >
-              {acc.hidden ? (
-                <Eye className="h-3.5 w-3.5" />
-              ) : (
-                <EyeOff className="h-3.5 w-3.5" />
-              )}
-            </button>
           </div>
+          <div className="mt-1 flex flex-wrap items-center gap-1">
+            {isMain && (
+              <Badge tone="blue" solid>
+                <Crown className="mr-0.5 h-2.5 w-2.5" />
+                主号
+              </Badge>
+            )}
+            {online && <Badge tone="green">在线</Badge>}
+            {acc.pinned && <Badge tone="gray">置顶</Badge>}
+            {acc.hidden && <Badge tone="gray">已隐藏</Badge>}
+            {showSubRoleName && (
+              <span className="truncate text-[12px] text-[#8E8E93]">{acc.role_name}</span>
+            )}
+          </div>
+          <button
+            type="button"
+            onClick={() => onCopyUid(acc.uid)}
+            className="kh-num mt-1 inline-flex max-w-full items-center gap-1 truncate text-[12.5px] text-[#8E8E93] transition-colors hover:text-[#007AFF]"
+            title="点击复制 UID"
+          >
+            UID {acc.uid} · {regionLabel(acc)}
+            {copiedUid === acc.uid ? (
+              <Check className="h-3 w-3 text-[#34C759]" />
+            ) : (
+              <Copy className="h-3 w-3 opacity-60" />
+            )}
+          </button>
         </div>
 
-        {/* 原地备注编辑 */}
-        {isEditing && (
-          <div className="mt-3 space-y-2 rounded-xl border border-[#C5DFF9] bg-[#F2F8FF] p-3">
-            <input
-              autoFocus
-              value={editAlias}
-              onChange={(e) => onChangeEditAlias(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") onSaveEdit();
-                if (e.key === "Escape") onCancelEdit();
-              }}
-              placeholder="自定义备注名（如：主号 / 亚服小号）"
-              className="w-full rounded-lg border border-[#C5DFF9] bg-white px-2.5 py-1.5 text-[12px] text-[#0F1F38] outline-none focus:border-[#1F74DC] select-text"
-            />
-            <div className="flex items-center gap-2">
-              <input
-                value={editNotes}
-                onChange={(e) => onChangeEditNotes(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter") onSaveEdit();
-                }}
-                placeholder="可选备忘（如：月卡剩余、目标角色等）"
-                className="flex-1 rounded-lg border border-[#C5DFF9] bg-white px-2.5 py-1.5 text-[12px] text-[#526784] outline-none focus:border-[#1F74DC] select-text"
-              />
-              <button
-                onClick={onSaveEdit}
-                className="kh-azure-btn rounded-lg px-3 py-1.5 text-[11.5px] font-semibold"
-              >
-                保存
-              </button>
-              <button
-                onClick={onCancelEdit}
-                className="rounded-lg border border-[#CBE0F7] bg-white px-2.5 py-1.5 text-[11.5px] text-[#566C8A]"
-              >
-                取消
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* 渠道胶囊 */}
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          {acc.channels.length === 0 ? (
-            <span className="rounded-md border border-[#DCEBFA] bg-white px-2 py-0.5 text-[11px] text-[#8297B2]">
-              导入归档
+        <div className="flex shrink-0 items-center gap-1.5">
+          {canReorder && !isEditing && (
+            <span className="flex h-8 w-6 items-center justify-center text-[#C7C7CC]" title="长按卡片拖动排序">
+              <GripVertical className="h-4 w-4" />
             </span>
-          ) : (
-            acc.channels.map((cid) => {
-              const meta = CHANNEL_BADGE[cid] ?? {
-                label: cid,
-                cls: "bg-white text-[#566C8A] border-[#DCEBFA]",
-              };
-              const isRecent = acc.recently_logged_in_channels.includes(cid);
-              return (
-                <span
-                  key={cid}
-                  className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-medium ${meta.cls}`}
-                >
-                  {isRecent && (
-                    <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                  )}
-                  {meta.label}
-                  {isRecent ? " · 最近登录" : ""}
-                </span>
-              );
-            })
           )}
+          <IconBtn title={acc.hidden ? "恢复显示" : "隐藏账号"} onClick={onToggleHidden}>
+            {acc.hidden ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+          </IconBtn>
         </div>
+      </div>
 
-        {/* 纯净双列只读基础指标（已去除不准确的星声快照） */}
-        <div className="mt-3.5 grid grid-cols-2 divide-x divide-[#E6EFF8] rounded-xl border border-[#E2EEF9] bg-[#F8FBFF]/80 py-2.5">
-          <div className="px-3">
-            <div className="flex items-center gap-1 text-[10.5px] text-[#8297B2]">
-              <Clock className="h-3 w-3" />
-              上次登录
-            </div>
-            <div className="mt-0.5 truncate font-mono text-[12px] font-semibold text-[#0F1F38] tabular-nums">
-              {fmtLoginTime(acc.last_login_time)}
-            </div>
+      {/* 原地备注编辑 */}
+      {isEditing && (
+        <Tile className="mt-3.5 space-y-2">
+          <input
+            autoFocus
+            value={editAlias}
+            onChange={(e) => onChangeEditAlias(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") onSaveEdit();
+              if (e.key === "Escape") onCancelEdit();
+            }}
+            placeholder="备注名（如：主号 / 亚服小号）"
+            className={inputCls}
+          />
+          <input
+            value={editNotes}
+            onChange={(e) => onChangeEditNotes(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") onSaveEdit();
+              if (e.key === "Escape") onCancelEdit();
+            }}
+            placeholder="备忘（选填，如：月卡剩余、目标角色）"
+            className={inputCls}
+          />
+          <div className="flex justify-end gap-2 pt-0.5">
+            <PillButton size="sm" variant="plain" onClick={onCancelEdit}>
+              取消
+            </PillButton>
+            <PillButton size="sm" onClick={onSaveEdit}>
+              保存
+            </PillButton>
           </div>
+        </Tile>
+      )}
 
-          <div className="px-3">
-            <div className="text-[10.5px] text-[#8297B2]">深塔 / 称号</div>
-            <div className="mt-0.5 truncate font-mono text-[12px] font-semibold text-[#0F1F38] tabular-nums">
-              {acc.tower_season ? `S${acc.tower_season}` : "--"} ·{" "}
-              {acc.title_count > 0 ? `${acc.title_count} 称号` : "--"}
-            </div>
-          </div>
-        </div>
-
-        {(acc.ship_tower_season || gamepadStr || acc.notes) && (
-          <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-[#8297B2]">
-            {acc.ship_tower_season && <span>海墟 S{acc.ship_tower_season}</span>}
-            {acc.gacha_pool_opened > 0 && (
-              <span>曾开 {acc.gacha_pool_opened} 卡池</span>
-            )}
-            {gamepadStr && (
-              <span className="inline-flex items-center gap-1">
-                <Gamepad2 className="h-3 w-3" />
-                手柄 {gamepadStr}
-              </span>
-            )}
-            {acc.notes && (
-              <span className="truncate text-[#526784]">备注：{acc.notes}</span>
-            )}
-          </div>
+      {/* 渠道 */}
+      <div className="mt-3.5 flex flex-wrap items-center gap-1.5">
+        {acc.channels.length === 0 ? (
+          <Badge tone="gray">导入归档</Badge>
+        ) : (
+          acc.channels.map((cid) => {
+            const meta = CHANNEL_BADGE[cid] ?? { label: cid, tone: "gray" as Tone };
+            const isRecent = acc.recently_logged_in_channels.includes(cid);
+            return (
+              <Badge key={cid} tone={meta.tone}>
+                {isRecent && <span className="mr-1 h-1.5 w-1.5 rounded-full bg-current" />}
+                {meta.label}
+                {isRecent ? " · 最近登录" : ""}
+              </Badge>
+            );
+          })
         )}
       </div>
 
-      {/* 底部抽卡联动 */}
-      <div className="mt-4 border-t border-[#E6EFF8] pt-3">
-        {acc.gacha_archived && acc.gacha_summary ? (
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0 text-[11.5px] text-[#5B7290]">
-              <span className="font-mono font-semibold text-[#0F1F38]">
-                {acc.gacha_summary.total_pulls.toLocaleString()}
-              </span>{" "}
-              抽 ·{" "}
-              <span className="font-mono font-semibold text-[#B47614]">
-                {acc.gacha_summary.five_star_count} 金
-              </span>{" "}
-              · UP{" "}
-              <span className="font-mono font-semibold text-[#1F74DC]">
-                {acc.gacha_summary.char_up_pity}/{acc.gacha_summary.char_up_cap}
-              </span>
-            </div>
-            <button
-              onClick={() => onOpenGacha(acc.account_key)}
-              className="kh-azure-btn inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-semibold"
-            >
-              <Star className="h-3 w-3 fill-white text-white" />
-              抽卡手账
-              <ArrowRight className="h-3 w-3" />
-            </button>
-          </div>
+      {/* 三格数据（只用本机真实字段） */}
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        <DataTile
+          label="上次登录"
+          value={acc.last_login_time ? fmtLoginTime(acc.last_login_time) : "--"}
+          hint={acc.last_login_time ? undefined : "暂无记录"}
+        />
+        <DataTile
+          label="唤取"
+          value={gs ? gs.total_pulls.toLocaleString() : "--"}
+          hint={gs ? `${gs.five_star_count} 金 · 垫 ${gs.char_up_pity}/${gs.char_up_cap}` : "未归档"}
+        />
+        <DataTile
+          label={acc.tower_season ? "深塔" : acc.ship_tower_season ? "海墟" : "深塔"}
+          value={towerValue}
+          hint={towerHint}
+        />
+      </div>
+
+      {(extras.length > 0 || acc.notes) && (
+        <div className="mt-2.5 flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-[#8E8E93]">
+          {extras}
+          {acc.notes && <span className="min-w-0 truncate text-[#3A3A3C]">备注：{acc.notes}</span>}
+        </div>
+      )}
+
+      {/* 底部：主按钮 + 浅蓝按钮 */}
+      <div className="mt-auto flex items-center gap-2 pt-4">
+        {gs ? (
+          <PillButton
+            className="flex-1"
+            icon={<Star className="h-3.5 w-3.5 fill-white" />}
+            onClick={() => onOpenGacha(acc.account_key)}
+          >
+            抽卡手账
+          </PillButton>
         ) : acc.scanned_gacha_url ? (
-          <div className="flex items-center justify-between gap-2">
-            <span className="truncate text-[11.5px] text-[#1F74DC]">
-              检测到本地抽卡链接
-            </span>
-            <button
-              onClick={onFetchGacha}
-              disabled={isFetching}
-              className="kh-azure-btn inline-flex shrink-0 items-center gap-1 rounded-xl px-3 py-1.5 text-[12px] font-semibold disabled:opacity-50"
-            >
-              {isFetching ? (
-                <Loader2 className="h-3 w-3 animate-spin" />
-              ) : (
-                <Download className="h-3 w-3" />
-              )}
-              拉取抽卡
-            </button>
-          </div>
+          <PillButton
+            className="flex-1"
+            disabled={isFetching}
+            icon={isFetching ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Download className="h-3.5 w-3.5" />}
+            onClick={onFetchGacha}
+            title="检测到本地抽卡链接"
+          >
+            拉取抽卡
+          </PillButton>
         ) : (
-          <div className="flex items-center justify-between gap-2">
-            <span className="text-[11.5px] text-[#8297B2]">尚未归档抽卡记录</span>
-            <button
-              onClick={() => onOpenGacha(null)}
-              className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#CBE0F7] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#526784] transition hover:border-[#1F74DC] hover:text-[#1F74DC]"
-            >
-              去抽卡手账
-              <ArrowRight className="h-3 w-3" />
-            </button>
-          </div>
+          <PillButton className="flex-1" variant="plain" onClick={() => onOpenGacha(null)} title="尚未归档抽卡记录">
+            去抽卡手账
+          </PillButton>
+        )}
+        <PillButton
+          variant="tinted"
+          icon={<Pencil className="h-3.5 w-3.5" />}
+          onClick={onToggleEdit}
+          title="编辑备注与备忘"
+        >
+          编辑
+        </PillButton>
+        {!acc.hidden && !isMain && (
+          <PillButton
+            variant="tinted"
+            icon={<Crown className="h-3.5 w-3.5" />}
+            onClick={onSetMain}
+            title="设为主账号（首页默认展示此账号）"
+          >
+            设主号
+          </PillButton>
         )}
       </div>
     </div>

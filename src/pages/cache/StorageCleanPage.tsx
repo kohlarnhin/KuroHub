@@ -1,11 +1,18 @@
-﻿import React from "react";
+import React from "react";
+import { AlertTriangle, CheckCircle2, HardDrive, RefreshCw, Trash2 } from "lucide-react";
 import {
-  AlertTriangle,
-  Check,
-  HardDrive,
-  RefreshCw,
-  Trash2,
-} from "lucide-react";
+  Badge,
+  BigNumber,
+  EmptyState,
+  HeroWidget,
+  PageHeader,
+  PillButton,
+  Progress,
+  TINT,
+  TintWidget,
+  Widget,
+  WidgetHeader,
+} from "../../components/ui/ios";
 import type { TempCacheItem } from "../../types";
 import type { VolumeMetrics } from "../../hooks/useSyncWorkspace";
 import { fmtBytes } from "../../utils/format";
@@ -29,124 +36,125 @@ export default function StorageCleanPage({
   onRefresh,
   onCleanCache,
 }: StorageCleanPageProps) {
+  const leftover = caches.filter((c) => c.exists && c.size_bytes > 0);
+  const leftoverBytes = leftover.reduce((s, c) => s + c.size_bytes, 0);
+  const nearFull = volumeMetrics.usedPct >= 90;
+  const volTone = allSameVolume ? "green" : "red";
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-[28px] font-bold tracking-tight text-[#0E2240]">
-            存储与清理
-          </h1>
-          <p className="mt-0.5 text-[12.5px] text-[#5B7290]">
-            检查分区余量并安全清理未完成下载临时目录，不触碰任何游戏本体或硬链接
-          </p>
-        </div>
-        <button
-          onClick={onRefresh}
-          disabled={isBusy || refreshing}
-          className="kh-azure-btn inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-bold disabled:opacity-45"
-        >
-          <RefreshCw
-            className={`h-3.5 w-3.5 text-white ${refreshing ? "animate-spin" : ""}`}
+    <div className="space-y-1">
+      <PageHeader
+        sub="鸣潮 · 磁盘与缓存"
+        title="存储与清理"
+        actions={
+          <PillButton
+            onClick={onRefresh}
+            disabled={isBusy || refreshing}
+            icon={<RefreshCw className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} />}
+          >
+            重新扫描
+          </PillButton>
+        }
+      />
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_minmax(0,1fr)]">
+        {/* 可用空间主卡 */}
+        <HeroWidget tone={nearFull ? "orange" : "blue"}>
+          <div className="flex items-center justify-between gap-3">
+            <WidgetHeader onHero label="可用空间" />
+            <HardDrive className="h-5 w-5 text-white/80" />
+          </div>
+          <BigNumber value={volumeMetrics.freeGbFull} unit="GB" size={44} className="mt-2" />
+          <div className="mt-1 text-[13px] text-white/85">
+            {volumeMetrics.driveLabel} · 已用 {volumeMetrics.usedPct}%
+          </div>
+          <Progress
+            value={volumeMetrics.usedPct / 100}
+            color="#FFFFFF"
+            track="rgba(255,255,255,0.28)"
+            height={8}
+            className="mt-4"
           />
-          重新扫描
-        </button>
+        </HeroWidget>
+
+        {/* 分区状态 */}
+        <TintWidget tone={volTone}>
+          <div className="flex items-center gap-2">
+            {allSameVolume ? (
+              <CheckCircle2 className="h-[18px] w-[18px]" style={{ color: TINT.green.label }} />
+            ) : (
+              <AlertTriangle className="h-[18px] w-[18px]" style={{ color: TINT.red.label }} />
+            )}
+            <span className="text-[13px] font-semibold" style={{ color: TINT[volTone].label }}>
+              分区状态
+            </span>
+          </div>
+          <div className="mt-3 text-[22px] font-bold leading-tight" style={{ color: TINT[volTone].ink }}>
+            {allSameVolume ? "同一分区" : "跨分区"}
+          </div>
+          <div className="mt-1.5 text-[12.5px] leading-snug" style={{ color: TINT[volTone].ink, opacity: 0.75 }}>
+            {allSameVolume ? "三渠道支持零占盘硬链接" : "请在「路径与多渠道」统一分区"}
+          </div>
+        </TintWidget>
+
+        {/* 残留汇总 */}
+        <Widget>
+          <WidgetHeader label="可清理残留" />
+          <BigNumber
+            value={leftoverBytes > 0 ? fmtBytes(leftoverBytes) : "0"}
+            size={32}
+            className="mt-3"
+          />
+          <div className="mt-1.5 text-[12.5px] text-[#8E8E93]">
+            {leftover.length > 0 ? `${leftover.length} 个目录有残留` : "没有未完成的下载"}
+          </div>
+        </Widget>
       </div>
 
-      {/* 分区健康概览卡 */}
-      <section className="rounded-2xl border border-[#EAE6DF] bg-white p-5">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--accent-border)] bg-[var(--accent-soft)] text-[var(--accent)]">
-              <HardDrive className="h-5 w-5" />
-            </div>
-            <div>
-              <div className="text-[12px] text-[#78716C]">
-                {volumeMetrics.driveLabel} · 已用 {volumeMetrics.usedPct}%
-              </div>
-              <div className="mt-0.5 flex items-baseline gap-1.5">
-                <span className="font-mono text-[24px] font-bold tracking-tight text-[#1C1917] tabular-nums">
-                  {volumeMetrics.freeGbFull}
-                </span>
-                <span className="text-[12.5px] text-[#78716C]">
-                  GB 可用空间
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 rounded-full border border-[#EAE6DF] bg-white px-3.5 py-1.5 text-[12px] font-medium">
-            {allSameVolume ? (
-              <>
-                <Check className="h-3.5 w-3.5 text-[#16A34A]" />
-                <span className="text-[#16A34A]">
-                  三渠道位于同一分区 · 支持零占盘硬链接
-                </span>
-              </>
-            ) : (
-              <>
-                <AlertTriangle className="h-3.5 w-3.5 text-[#DC2626]" />
-                <span className="text-[#DC2626]">
-                  检测到跨分区 · 请在「渠道设置」中统一分区
-                </span>
-              </>
-            )}
-          </div>
-        </div>
-        <div className="mt-4 h-2 w-full overflow-hidden rounded-full bg-[var(--accent-track)]">
-          <div
-            className="h-full rounded-full bg-[var(--accent)] transition-all duration-300"
-            style={{ width: `${volumeMetrics.usedPct}%` }}
-          />
-        </div>
-      </section>
-
       {/* 临时缓存列表 */}
-      <section className="space-y-3.5 rounded-2xl border border-[#EAE6DF] bg-white p-6">
-        <div>
-          <h2 className="text-[15px] font-bold text-[#1C1917]">
-            未完成下载临时缓存
-          </h2>
-          <p className="mt-0.5 text-[12px] text-[#A8A29E]">
-            清理下方目录不会影响已安装的国服、WeGame 或国际服本体文件
-          </p>
-        </div>
-
-        <div className="space-y-3">
-          {caches.map((item) => (
-            <div
-              key={item.id}
-              className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-[#EAE6DF] bg-white p-4"
-            >
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="text-[13.5px] font-bold text-[#1C1917]">
-                    {item.label}
-                  </span>
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 font-mono text-[11px] font-semibold ${
-                      item.exists && item.size_bytes > 0
-                        ? "bg-[#FFFBEB] text-[#B45309]"
-                        : "bg-[var(--accent-soft)] text-[#78716C]"
-                    }`}
-                  >
-                    {item.exists ? fmtBytes(item.size_bytes) : "无残留"}
-                  </span>
-                </div>
-                <p className="mt-1 truncate font-mono text-[11.5px] text-[#A8A29E] select-text">
-                  {item.path}
-                </p>
-                <p className="mt-1 text-[12px] text-[#78716C]">{item.hint}</p>
-              </div>
-              <button
-                onClick={() => onCleanCache(item.id)}
-                disabled={isBusy || !item.exists}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#FECACA] bg-white px-4 py-2 text-[12.5px] font-semibold text-[#DC2626] transition hover:bg-[#FEF2F2] disabled:border-[#EAE6DF] disabled:text-[#A8A29E] disabled:opacity-50"
-              >
-                <Trash2 className="h-3.5 w-3.5" />
-                清理缓存
-              </button>
+      <section className="pt-4">
+        <div className="mb-2 px-2 text-[13px] font-semibold text-[#8E8E93]">未完成下载缓存</div>
+        <Widget className="!px-5 !py-1">
+          {caches.length === 0 ? (
+            <EmptyState title="暂无缓存目录" hint="点「重新扫描」检查" />
+          ) : (
+            <div className="divide-y divide-[#F0F0F3]">
+              {caches.map((item) => {
+                const has = item.exists && item.size_bytes > 0;
+                return (
+                  <div key={item.id} className="flex items-center gap-4 py-3.5">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="truncate text-[15px] font-semibold text-black">{item.label}</span>
+                        <Badge tone={has ? "orange" : "gray"}>
+                          <span className="kh-num">{item.exists ? fmtBytes(item.size_bytes) : "无残留"}</span>
+                        </Badge>
+                      </div>
+                      <div
+                        className="mt-1 truncate font-mono text-[12px] text-[#8E8E93] select-text"
+                        title={item.path}
+                      >
+                        {item.path}
+                      </div>
+                      <div className="mt-0.5 text-[12.5px] text-[#6B6B70]">{item.hint}</div>
+                    </div>
+                    <PillButton
+                      variant="danger"
+                      size="sm"
+                      onClick={() => onCleanCache(item.id)}
+                      disabled={isBusy || !item.exists}
+                      icon={<Trash2 className="h-3.5 w-3.5" />}
+                    >
+                      清理
+                    </PillButton>
+                  </div>
+                );
+              })}
             </div>
-          ))}
+          )}
+        </Widget>
+        <div className="mt-2 px-2 text-[12px] text-[#8E8E93]">
+          只删除临时目录，不影响已安装的国服、WeGame 与国际服本体
         </div>
       </section>
     </div>

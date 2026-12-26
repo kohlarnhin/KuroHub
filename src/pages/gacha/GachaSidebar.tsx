@@ -1,170 +1,137 @@
-﻿import React from "react";
-import type { PoolAnalysis } from "../../types";
-import { pityBarHex, type HistogramData } from "./gachaHelpers";
+import React from "react";
+import { HeroWidget, WidgetHeader } from "../../components/ui/ios";
+import type { GachaAccountAnalysis, PoolAnalysis } from "../../types";
 
 interface GachaSidebarProps {
+  /** 当前选中的卡池 */
   currentPool: PoolAnalysis;
-  weaponPool: PoolAnalysis | null;
-  histogramData: HistogramData;
+  /** 账号整体分析（无 50:50 的池用账号整体不歪率） */
+  analysis: GachaAccountAnalysis;
 }
 
-export default function GachaSidebar({
-  currentPool,
-  weaponPool,
-  histogramData,
-}: GachaSidebarProps) {
+function Ring({
+  r,
+  stroke,
+  value,
+  track,
+  color,
+}: {
+  r: number;
+  stroke: number;
+  value: number;
+  track: string;
+  color: string;
+}) {
+  const c = 2 * Math.PI * r;
+  const v = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0));
   return (
-    <div className="space-y-5">
-      {/* 当前保底卡 */}
-      <div className="rounded-2xl border border-[#EAE6DF] bg-white p-5">
-        <h3 className="text-[14.5px] font-bold text-[#1C1917]">当前保底</h3>
+    <>
+      <circle cx="120" cy="120" r={r} fill="none" stroke={track} strokeWidth={stroke} />
+      {v > 0 && (
+        <circle
+          cx="120"
+          cy="120"
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          strokeDasharray={c}
+          strokeDashoffset={c * (1 - v)}
+        />
+      )}
+    </>
+  );
+}
 
-        <div className="mt-3 flex items-baseline gap-1 font-mono">
-          <span className="text-[28px] font-bold leading-none text-[#1C1917] tabular-nums">
-            {currentPool.current_pity}
-          </span>
-          <span className="text-[13px] text-[#A8A29E]">
-            / {currentPool.pity_cap} 抽
-          </span>
-        </div>
+/** 左侧蓝色主卡：当前水位（外圈距保底、内圈不歪率） */
+export default function GachaSidebar({ currentPool, analysis }: GachaSidebarProps) {
+  const cap = Math.max(1, currentPool.pity_cap);
+  const pity = currentPool.current_pity;
+  const left = Math.max(0, cap - pity);
 
-        <div className="mt-3 h-[5px] w-full overflow-hidden rounded-full bg-[var(--accent-track)]">
-          {currentPool.current_pity > 0 && (
-            <div
-              className="h-full rounded-full"
-              style={{
-                width: `${Math.max(
-                  3,
-                  Math.min(
-                    100,
-                    (currentPool.current_pity /
-                      Math.max(1, currentPool.pity_cap)) *
-                      100
-                  )
-                )}%`,
-                backgroundColor: pityBarHex(
-                  currentPool.current_pity,
-                  currentPool.pity_cap
-                ),
-              }}
+  const usePoolRate = currentPool.has_5050 && currentPool.total_5050_count > 0;
+  const rateTotal = usePoolRate ? currentPool.total_5050_count : analysis.overall_total_5050;
+  const rateWon = usePoolRate ? currentPool.won_5050_count : analysis.overall_won_5050;
+  const rate = usePoolRate ? currentPool.win_5050_rate : analysis.overall_win_5050_rate;
+  const hasRate = rateTotal > 0;
+
+  // 武器 UP 池（2 / 11 / 13）无 50:50，必出当期 UP
+  const isWeaponUp = [2, 11, 13].includes(currentPool.pool_type);
+  const nextLabel = currentPool.has_5050
+    ? currentPool.next_is_guaranteed
+      ? "大保底"
+      : "小保底"
+    : isWeaponUp
+      ? "必出 UP"
+      : "常驻五星";
+  const nextHint = currentPool.has_5050
+    ? currentPool.next_is_guaranteed
+      ? "必出当期 UP"
+      : "50% 出 UP"
+    : isWeaponUp
+      ? "武器池不歪"
+      : `${cap} 抽内必出`;
+
+  return (
+    <HeroWidget tone="blue" className="flex h-full min-h-0 flex-col">
+      <WidgetHeader
+        onHero
+        label="当前水位"
+        right={<span className="kh-num text-white/85">本池 {currentPool.total_pulls} 抽</span>}
+      />
+
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 py-3">
+        <div className="relative h-[240px] w-[240px] shrink-0">
+          <svg className="h-full w-full -rotate-90" viewBox="0 0 240 240">
+            <Ring r={106} stroke={16} value={pity / cap} track="rgba(255,255,255,.18)" color="#FFFFFF" />
+            <Ring
+              r={80}
+              stroke={12}
+              value={hasRate ? rate / 100 : 0}
+              track="rgba(255,255,255,.14)"
+              color="#FFD60A"
             />
-          )}
+          </svg>
+          <div className="absolute inset-0 flex flex-col items-center justify-center">
+            <span className="text-[13px] font-semibold text-white/75">已垫</span>
+            <span className="kh-num text-[64px] font-extrabold leading-none">{pity}</span>
+            <span className="kh-num mt-1 text-[13px] font-semibold text-white/75">/ {cap} 抽</span>
+          </div>
         </div>
 
-        <div className="mt-2.5 text-[12px] text-[#78716C]">
-          {currentPool.has_5050
-            ? currentPool.next_is_guaranteed
-              ? "下次是大保底（必出当期 UP）"
-              : "下次是小保底 50/50"
-            : currentPool.pool_type === 2 ||
-              currentPool.pool_type === 11 ||
-              currentPool.pool_type === 13
-            ? "武器池 100% 不歪"
-            : `距硬保底还差 ${Math.max(
-                0,
-                currentPool.pity_cap - currentPool.current_pity
-              )} 抽`}
-        </div>
-
-        <div className="my-4 border-t border-[#F5F3EF]" />
-
-        <div className="space-y-3.5">
-          <div>
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="text-[#78716C]">武器池</span>
-              <span className="font-mono font-semibold text-[#1C1917] tabular-nums">
-                {weaponPool?.current_pity ?? 0} / {weaponPool?.pity_cap ?? 80}
-              </span>
-            </div>
-            <div className="mt-1.5 h-[4px] w-full overflow-hidden rounded-full bg-[var(--accent-track)]">
-              {(weaponPool?.current_pity ?? 0) > 0 && (
-                <div
-                  className="h-full rounded-full bg-[var(--accent)]"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      ((weaponPool?.current_pity ?? 0) /
-                        Math.max(1, weaponPool?.pity_cap ?? 80)) *
-                        100
-                    )}%`,
-                  }}
-                />
-              )}
-            </div>
-          </div>
-
-          <div>
-            <div className="flex items-center justify-between text-[12px]">
-              <span className="text-[#78716C]">四星保底</span>
-              <span className="font-mono font-semibold text-[#1C1917] tabular-nums">
-                {currentPool.current_four_pity} / 10
-              </span>
-            </div>
-            <div className="mt-1.5 h-[4px] w-full overflow-hidden rounded-full bg-[var(--accent-track)]">
-              {currentPool.current_four_pity > 0 && (
-                <div
-                  className="h-full rounded-full bg-[var(--accent)]"
-                  style={{
-                    width: `${Math.min(
-                      100,
-                      (currentPool.current_four_pity / 10) * 100
-                    )}%`,
-                  }}
-                />
-              )}
-            </div>
-          </div>
+        <div className="flex items-center justify-center gap-5 text-[12px] font-semibold text-white/85">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-white" />
+          外圈 距保底
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-[#FFD60A]" />
+          内圈 {usePoolRate ? "本池不歪" : "不歪率"}
+          <span className="kh-num">{hasRate ? `${Math.round(rate)}%` : "--"}</span>
+        </span>
         </div>
       </div>
 
-      {/* 出金分布卡 */}
-      <div className="rounded-2xl border border-[#EAE6DF] bg-white p-5">
-        <h3 className="text-[14.5px] font-bold text-[#1C1917]">出金分布</h3>
-        <div className="mt-1 text-[11.5px] text-[#A8A29E]">
-          {histogramData.totalCount > 0 && histogramData.peakRange
-            ? `${histogramData.totalCount} 个五星分别在第几抽出，最常见是 ${histogramData.peakRange} 抽`
-            : "累计五星出金后自动生成分布直方图"}
+      <div className="grid shrink-0 grid-cols-2 gap-2.5">
+        <div className="rounded-[18px] bg-white/[0.16] p-3.5">
+          <div className="text-[12px] font-semibold text-white/75">距保底</div>
+          <div className="kh-num mt-1 text-[26px] font-extrabold leading-none">
+            {left}
+            <span className="ml-1 text-[13px] font-semibold text-white/70">抽</span>
+          </div>
+          <div className="kh-num mt-1.5 truncate text-[12px] text-white/70">
+            四星 {currentPool.current_four_pity}/10
+          </div>
         </div>
-
-        <div className="mt-5 flex h-[108px] items-end gap-1.5">
-          {histogramData.buckets.map((b, idx) => {
-            const heightPct =
-              b.count > 0
-                ? Math.max(
-                    16,
-                    Math.round((b.count / histogramData.maxCount) * 100)
-                  )
-                : 0;
-            const isPeak = idx === histogramData.peakIdx && b.count > 0;
-            return (
-              <div
-                key={idx}
-                className="flex h-full flex-1 flex-col justify-end"
-                title={`${b.lo}–${b.hi} 抽：${b.count} 金`}
-              >
-                {b.count > 0 ? (
-                  <div
-                    className="w-full rounded-t-[4px] transition-all"
-                    style={{
-                      height: `${heightPct}%`,
-                      backgroundColor: isPeak ? "var(--accent)" : "var(--accent-bar-muted)",
-                    }}
-                  />
-                ) : (
-                  <div className="h-[3px] w-full rounded-full bg-[var(--accent-track)]" />
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        <div className="mt-2 flex items-center justify-between font-mono text-[10.5px] text-[#A8A29E]">
-          <span>1</span>
-          <span>{Math.round(histogramData.cap * 0.5)}</span>
-          <span>{Math.round(histogramData.cap * 0.8)}</span>
-          <span>{histogramData.cap}</span>
+        <div className="rounded-[18px] bg-white/[0.16] p-3.5">
+          <div className="text-[12px] font-semibold text-white/75">下一金</div>
+          <div className="mt-1 text-[22px] font-extrabold leading-[26px]">{nextLabel}</div>
+          <div className="kh-num mt-1.5 truncate text-[12px] text-white/70">
+            {hasRate && usePoolRate ? `${nextHint} · 中 ${rateWon}/${rateTotal}` : nextHint}
+          </div>
         </div>
       </div>
-    </div>
+    </HeroWidget>
   );
 }

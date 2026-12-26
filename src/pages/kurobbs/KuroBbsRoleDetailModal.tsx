@@ -1,17 +1,16 @@
 import React, { useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
+import { AlertTriangle, Clock, Loader2, RefreshCw, X } from "lucide-react";
 import {
-  AlertTriangle,
-  BarChart3,
-  Clock,
-  Coins,
-  Compass,
-  Loader2,
-  RefreshCw,
-  Sparkles,
-  Swords,
-  X,
-} from "lucide-react";
+  Badge,
+  IOS,
+  PillButton,
+  Progress,
+  RoleAvatar,
+  Segmented,
+  TINT,
+  Tile,
+} from "../../components/ui/ios";
 import type {
   KuroBbsMetricItem,
   KuroBbsResourceBriefing,
@@ -64,43 +63,51 @@ function MetricTile({
 
   return (
     <div
-      className={`rounded-2xl border p-3.5 ${
-        accent
-          ? "border-[#C6E1FA] bg-gradient-to-br from-white to-[#EEF7FF]"
-          : "border-[#E2EEF9] bg-[#F8FBFF]/90"
-      }`}
+      className="rounded-[18px] p-3.5"
+      style={{ background: accent ? TINT.blue.bg : IOS.fill }}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="truncate text-[12px] font-semibold text-[#3C5370]">
+        <span
+          className="truncate text-[12px] font-semibold"
+          style={{ color: accent ? TINT.blue.label : "#8E8E93" }}
+        >
           {item.name}
         </span>
-        {item.unit && (
-          <span className="shrink-0 rounded-md bg-[#EAF4FF] px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-[#1E68C8]">
-            {item.unit}
-          </span>
-        )}
+        {item.unit && <span className="shrink-0 text-[11px] text-[#8E8E93]">{item.unit}</span>}
       </div>
 
-      <div className="mt-2 flex items-baseline justify-between gap-2">
-        <span className="font-mono text-[20px] font-bold leading-none text-[#0E2240] tabular-nums">
-          {item.value_text}
-        </span>
+      <div
+        className="kh-num mt-1.5 truncate text-[22px] font-bold leading-tight"
+        style={{ color: accent ? TINT.blue.ink : "#000" }}
+      >
+        {item.value_text}
+      </div>
+      <div className="kh-num mt-0.5 flex h-4 items-center gap-1 truncate text-[11.5px] text-[#8E8E93]">
         {countdown && (
-          <span className="inline-flex shrink-0 items-center gap-1 font-mono text-[11px] text-[#5B7290]">
-            <Clock className="h-3 w-3 text-[#1F74DC]" />
+          <>
+            <Clock className="h-3 w-3 shrink-0" />
             {countdown}
-          </span>
+          </>
         )}
       </div>
 
       {item.total > 0 && (
-        <div className="mt-2.5 h-[5px] w-full overflow-hidden rounded-full bg-[#E3EFFB]">
-          <div
-            className="kh-glow-bar h-full rounded-full transition-all duration-500"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
+        <Progress
+          className="mt-2"
+          value={pct / 100}
+          height={5}
+          track={accent ? "rgba(0,122,255,.15)" : "#E5E5EA"}
+        />
       )}
+    </div>
+  );
+}
+
+function SectionTitle({ children, right }: { children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+      <span className="text-[15px] font-bold text-black">{children}</span>
+      {right}
     </div>
   );
 }
@@ -161,345 +168,256 @@ export default function KuroBbsRoleDetailModal({
     }
   };
 
+  const level = report?.base_stats?.level ?? role.role_level;
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#0D2144]/35 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
       onClick={onClose}
     >
       <div
-        className="kh-glass-card flex max-h-[84vh] w-full max-w-[820px] flex-col rounded-[24px] p-6"
+        className="flex max-h-[84vh] w-full max-w-[820px] flex-col rounded-[28px] bg-white p-6 shadow-[0_24px_64px_rgba(0,0,0,0.18)]"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* 顶部标题 */}
-        <div className="flex shrink-0 items-start justify-between gap-3 border-b border-[#E5EFF9] pb-4">
-          <div className="min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[#EAF4FF] px-2.5 py-0.5 text-[11px] font-semibold text-[#1B68C9]">
-                {role.game_name}
-              </span>
-              <span className="font-mono text-[11px] text-[#7D94B2]">
+        {/* 标题 */}
+        <div className="flex shrink-0 items-start justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <RoleAvatar id={role.role_id} name={role.role_name || "?"} size={52} />
+            <div className="min-w-0">
+              <div className="flex min-w-0 items-center gap-2">
+                <h2 className="truncate text-[17px] font-bold text-black">
+                  {role.role_name || `UID ${role.role_id}`}
+                </h2>
+                {level !== null && level !== undefined && (
+                  <span className="kh-num shrink-0 text-[12.5px] font-semibold text-[#8E8E93]">Lv.{level}</span>
+                )}
+                <Badge tone={role.game_id === 2 ? "purple" : "blue"} className="shrink-0">
+                  {role.game_name}
+                </Badge>
+              </div>
+              <div className="kh-num mt-0.5 truncate text-[12.5px] text-[#8E8E93]">
                 {accountLabel} · {role.server_name || "官服"} · UID {role.role_id}
-              </span>
-            </div>
-            <div className="mt-1 flex flex-wrap items-baseline gap-2.5">
-              <h2 className="truncate text-[22px] font-bold text-[#0E2240]">
-                {role.role_name || `UID ${role.role_id}`}
-              </h2>
-              {(report?.base_stats?.level ?? role.role_level) !== null && (
-                <span className="rounded-md bg-[#EAF4FF] px-2 py-0.5 font-mono text-[11.5px] font-semibold text-[#1E68C8]">
-                  Lv.{report?.base_stats?.level ?? role.role_level}
-                </span>
-              )}
-              {report && (
-                <span className="font-mono text-[11px] text-[#8297B2]">
-                  更新于 {report.fetched_at}
-                </span>
-              )}
+                {report ? ` · 更新于 ${report.fetched_at}` : ""}
+              </div>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
-            <button
-              type="button"
+            <PillButton
+              variant="tinted"
               onClick={onRefresh}
               disabled={loading}
-              className="kh-light-pill inline-flex items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-[12px] font-semibold text-[#1B68C9] transition hover:border-[#8DC0F5] hover:bg-white disabled:opacity-50"
+              icon={<RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />}
             >
-              <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-              手动刷新
-            </button>
+              刷新
+            </PillButton>
             <button
               type="button"
               onClick={onClose}
-              className="flex h-8 w-8 items-center justify-center rounded-xl text-[#6B819E] transition hover:bg-[#EAF4FF] hover:text-[#0F1F38]"
+              aria-label="关闭"
+              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#F2F2F7] text-[#8E8E93] transition-colors hover:bg-[#E8E8ED] hover:text-black"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
         </div>
 
-        {/* 内容滚动区（仅悬停显示细滚动条） */}
-        <div className="kh-card-scroll mt-4 min-h-0 flex-1 space-y-5 overflow-y-auto pr-1">
+        {/* 内容 */}
+        <div className="kh-card-scroll mt-5 min-h-0 flex-1 space-y-6 overflow-y-auto pr-1">
           {loading && !report ? (
-            <div className="flex flex-col items-center justify-center py-20 text-[#5B7290]">
-              <Loader2 className="h-7 w-7 animate-spin text-[#1F74DC]" />
-              <div className="mt-3 text-[13px] font-medium">
-                正在按需请求库街区拉取该角色的实时状态、周期挑战与版本资源...
-              </div>
+            <div className="flex flex-col items-center justify-center py-20 text-[#8E8E93]">
+              <Loader2 className="h-7 w-7 animate-spin text-[#007AFF]" />
+              <div className="mt-3 text-[13px]">正在拉取角色数据…</div>
             </div>
           ) : error && !report ? (
-            <div className="flex flex-col items-center justify-center rounded-2xl border border-rose-200 bg-rose-50/80 px-6 py-12 text-center text-rose-700">
-              <AlertTriangle className="h-7 w-7 text-rose-500" />
-              <div className="mt-2.5 text-[13.5px] font-semibold">{error}</div>
-              <button
-                type="button"
-                onClick={onRefresh}
-                className="kh-azure-btn mt-4 rounded-xl px-4 py-1.5 text-[12px] font-semibold"
-              >
+            <div className="flex flex-col items-center justify-center rounded-[22px] bg-[#FFF0EE] px-6 py-12 text-center">
+              <AlertTriangle className="h-7 w-7 text-[#FF3B30]" />
+              <div className="mt-2.5 text-[14px] font-semibold text-[#7A1C14]">{error}</div>
+              <PillButton className="mt-4" onClick={onRefresh}>
                 重试
-              </button>
+              </PillButton>
             </div>
           ) : report ? (
             <>
               {error && (
-                <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2 text-[12px] text-rose-700">
-                  {error}
-                </div>
+                <div className="rounded-[14px] bg-[#FFF0EE] px-4 py-2.5 text-[13px] text-[#D7372B]">{error}</div>
               )}
 
-              {/* 1. 实时状态（结晶波片 / 血清 / 活跃度 / 先约电台 / 宿舍委托） */}
+              {/* 1. 实时状态 */}
               {report.daily_metrics.length > 0 && (
                 <section>
-                  <div className="mb-2.5 flex items-center gap-1.5 text-[13px] font-bold text-[#0E2240]">
-                    <Sparkles className="h-4 w-4 text-[#1F74DC]" />
-                    <span>实时状态与日常</span>
-                  </div>
-                  <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+                  <SectionTitle>实时状态</SectionTitle>
+                  <div className="grid grid-cols-2 gap-2.5 md:grid-cols-4">
                     {report.daily_metrics.map((m, idx) => (
-                      <MetricTile
-                        key={m.key}
-                        item={m}
-                        serverTime={report.server_time}
-                        accent={idx === 0}
-                      />
+                      <MetricTile key={m.key} item={m} serverTime={report.server_time} accent={idx === 0} />
                     ))}
                   </div>
                 </section>
               )}
 
-              {/* 2. 周期挑战（深塔 / 海墟 / 周本 / 囚笼 / 历战映射 / 纷争战区 / 诺曼） */}
+              {/* 2. 周期挑战 */}
               {report.challenge_metrics.length > 0 && (
                 <section>
-                  <div className="mb-2.5 flex items-center gap-1.5 text-[13px] font-bold text-[#0E2240]">
-                    <Swords className="h-4 w-4 text-[#1F74DC]" />
-                    <span>周期挑战进度</span>
-                  </div>
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  <SectionTitle>周期挑战</SectionTitle>
+                  <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                     {report.challenge_metrics.map((m) => (
-                      <MetricTile
-                        key={m.key}
-                        item={m}
-                        serverTime={report.server_time}
-                      />
+                      <MetricTile key={m.key} item={m} serverTime={report.server_time} />
                     ))}
                   </div>
                 </section>
               )}
 
-              {/* 3. 鸣潮版本/月/周资源获取简报 */}
+              {/* 3. 资源获取统计 */}
               {briefing && (
-                <section className="rounded-2xl border border-[#D8E9FA] bg-[#F7FBFF]/90 p-4">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 text-[13px] font-bold text-[#0E2240]">
-                      <BarChart3 className="h-4 w-4 text-[#1F74DC]" />
-                      <span>资源获取统计 · {briefing.period_title}</span>
-                      {periodBusy && (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin text-[#1F74DC]" />
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2">
-                      <div className="inline-flex items-center rounded-full border border-[#CCE2FA] bg-white p-0.5 text-[11.5px]">
-                        {(
-                          [
-                            { id: "version", label: "按版本" },
-                            { id: "month", label: "按月" },
-                            { id: "week", label: "按周" },
-                          ] as const
-                        ).map((tab) => (
-                          <button
-                            key={tab.id}
-                            type="button"
+                <section>
+                  <SectionTitle
+                    right={
+                      <div className="flex flex-wrap items-center gap-2">
+                        {periodBusy && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#007AFF]" />}
+                        <Segmented
+                          size="sm"
+                          value={(["version", "month", "week"].includes(briefing.scope) ? briefing.scope : "version") as
+                            | "version"
+                            | "month"
+                            | "week"}
+                          onChange={(v) => {
+                            if (!periodBusy) handleSwitchResourcePeriod(v, null);
+                          }}
+                          options={[
+                            { value: "version", label: "按版本", disabled: periodBusy },
+                            { value: "month", label: "按月", disabled: periodBusy },
+                            { value: "week", label: "按周", disabled: periodBusy },
+                          ]}
+                        />
+                        {currentPeriodOptions.length > 1 && (
+                          <select
+                            value={briefing.period_index}
                             disabled={periodBusy}
-                            onClick={() =>
-                              handleSwitchResourcePeriod(tab.id, null)
+                            onChange={(e) =>
+                              handleSwitchResourcePeriod(
+                                briefing.scope as "version" | "month" | "week",
+                                Number(e.target.value)
+                              )
                             }
-                            className={`rounded-full px-2.5 py-0.5 transition ${
-                              briefing.scope === tab.id
-                                ? "bg-gradient-to-r from-[#1D6FD6] to-[#34A4EE] font-semibold text-white"
-                                : "font-medium text-[#566C8A] hover:text-[#0F1F38]"
-                            }`}
+                            className="rounded-full bg-[#F2F2F7] px-3 py-1.5 text-[12px] font-semibold text-black outline-none focus:ring-2 focus:ring-[#007AFF]/30"
                           >
-                            {tab.label}
-                          </button>
-                        ))}
+                            {currentPeriodOptions.map((opt) => (
+                              <option key={opt.index} value={opt.index}>
+                                {opt.title}
+                              </option>
+                            ))}
+                          </select>
+                        )}
                       </div>
-
-                      {currentPeriodOptions.length > 1 && (
-                        <select
-                          value={briefing.period_index}
-                          disabled={periodBusy}
-                          onChange={(e) =>
-                            handleSwitchResourcePeriod(
-                              briefing.scope as "version" | "month" | "week",
-                              Number(e.target.value)
-                            )
-                          }
-                          className="rounded-lg border border-[#CBE0F7] bg-white px-2.5 py-1 text-[11.5px] font-medium text-[#0F1F38] outline-none focus:border-[#1F74DC]"
-                        >
-                          {currentPeriodOptions.map((opt) => (
-                            <option key={opt.index} value={opt.index}>
-                              {opt.title}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                    </div>
-                  </div>
+                    }
+                  >
+                    资源获取 · {briefing.period_title}
+                  </SectionTitle>
 
                   {periodErr && (
-                    <div className="mt-2 rounded-lg bg-rose-50 px-3 py-1.5 text-[11.5px] text-rose-600">
+                    <div className="mb-2.5 rounded-[14px] bg-[#FFF0EE] px-4 py-2 text-[12.5px] text-[#D7372B]">
                       {periodErr}
                     </div>
                   )}
 
-                  {/* 星声 + 贝币核心汇总 */}
-                  <div className="mt-3 grid grid-cols-2 gap-3">
-                    <div className="rounded-xl border border-[#CBE0F7] bg-white p-3.5">
-                      <div className="text-[11px] font-medium text-[#6B819E]">
-                        累计获取星声
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <div className="rounded-[18px] p-4" style={{ background: TINT.blue.bg }}>
+                      <div className="text-[12px] font-semibold" style={{ color: TINT.blue.label }}>
+                        星声
                       </div>
                       <div className="mt-1 flex items-baseline gap-2">
-                        <span className="font-mono text-[24px] font-bold leading-none text-[#1A65C6] tabular-nums">
+                        <span className="kh-num text-[28px] font-extrabold leading-none" style={{ color: TINT.blue.ink }}>
                           {briefing.total_star.toLocaleString()}
                         </span>
-                        <span className="font-mono text-[11.5px] font-semibold text-[#5B7290]">
+                        <span className="kh-num text-[12.5px] font-semibold" style={{ color: TINT.blue.label }}>
                           ≈ {(briefing.total_star / 160).toFixed(1)} 抽
                         </span>
                       </div>
                     </div>
-
-                    <div className="rounded-xl border border-[#E2EEF9] bg-white p-3.5">
-                      <div className="flex items-center gap-1 text-[11px] font-medium text-[#6B819E]">
-                        <Coins className="h-3.5 w-3.5 text-[#D49A2A]" />
-                        累计获取贝币
+                    <div className="rounded-[18px] p-4" style={{ background: TINT.gold.bg }}>
+                      <div className="text-[12px] font-semibold" style={{ color: TINT.gold.label }}>
+                        贝币
                       </div>
-                      <div className="mt-1 font-mono text-[24px] font-bold leading-none text-[#0E2240] tabular-nums">
+                      <div className="kh-num mt-1 text-[28px] font-extrabold leading-none" style={{ color: TINT.gold.ink }}>
                         {briefing.total_coin.toLocaleString()}
                       </div>
                     </div>
                   </div>
 
-                  {/* 星声来源条形明细 */}
                   {briefing.star_list.length > 0 && (
-                    <div className="mt-3.5 space-y-2">
-                      <div className="text-[11.5px] font-semibold text-[#4E6684]">
-                        星声获取来源分布
-                      </div>
-                      <div className="grid grid-cols-1 gap-x-5 gap-y-2 sm:grid-cols-2">
+                    <Tile className="mt-2.5 p-4">
+                      <div className="text-[12px] font-semibold text-[#8E8E93]">星声来源</div>
+                      <div className="mt-2.5 grid grid-cols-1 gap-x-6 gap-y-2.5 sm:grid-cols-2">
                         {briefing.star_list.map((src) => {
                           const share =
-                            briefing.total_star > 0
-                              ? Math.round((src.num / briefing.total_star) * 100)
-                              : 0;
-                          const w = Math.max(
-                            src.num > 0 ? 6 : 0,
-                            Math.round((src.num / starMax) * 100)
-                          );
+                            briefing.total_star > 0 ? Math.round((src.num / briefing.total_star) * 100) : 0;
+                          const w = Math.max(src.num > 0 ? 6 : 0, Math.round((src.num / starMax) * 100));
                           return (
                             <div key={src.source_type}>
-                              <div className="flex items-center justify-between text-[11.5px]">
-                                <span className="text-[#3C5370]">
-                                  {src.source_type}
-                                </span>
-                                <span className="font-mono font-semibold text-[#0F1F38] tabular-nums">
-                                  {src.num.toLocaleString()}{" "}
-                                  <span className="text-[10.5px] font-normal text-[#7D94B2]">
-                                    ({share}%)
-                                  </span>
+                              <div className="flex items-center justify-between gap-2 text-[12.5px]">
+                                <span className="truncate text-[#3A3A3C]">{src.source_type}</span>
+                                <span className="kh-num shrink-0 font-semibold text-black">
+                                  {src.num.toLocaleString()}
+                                  <span className="ml-1 text-[11px] font-normal text-[#8E8E93]">{share}%</span>
                                 </span>
                               </div>
-                              <div className="mt-1 h-[5px] w-full overflow-hidden rounded-full bg-[#E3EFFB]">
-                                <div
-                                  className="kh-glow-bar h-full rounded-full"
-                                  style={{ width: `${w}%` }}
-                                />
-                              </div>
+                              <Progress className="mt-1" value={w / 100} height={5} />
                             </div>
                           );
                         })}
                       </div>
-                    </div>
+                    </Tile>
                   )}
 
                   {briefing.copy_writing && (
-                    <div className="mt-3 text-[11.5px] italic text-[#6B819E]">
-                      “{briefing.copy_writing}”
-                    </div>
+                    <div className="mt-2.5 text-[12.5px] text-[#8E8E93]">“{briefing.copy_writing}”</div>
                   )}
                 </section>
               )}
 
-              {/* 4. 鸣潮账号基础档案 */}
+              {/* 4. 基础档案 */}
               {report.base_stats && (
                 <section>
-                  <div className="mb-2.5 flex items-center gap-1.5 text-[13px] font-bold text-[#0E2240]">
-                    <Compass className="h-4 w-4 text-[#1F74DC]" />
-                    <span>角色基础档案</span>
-                  </div>
+                  <SectionTitle>基础档案</SectionTitle>
                   <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
                     {[
                       {
                         label: "联觉等级",
-                        val:
-                          report.base_stats.level != null
-                            ? `Lv.${report.base_stats.level}`
-                            : "--",
+                        val: report.base_stats.level != null ? `Lv.${report.base_stats.level}` : "--",
                       },
                       {
                         label: "索拉等级",
-                        val:
-                          report.base_stats.world_level != null
-                            ? `Lv.${report.base_stats.world_level}`
-                            : "--",
+                        val: report.base_stats.world_level != null ? `Lv.${report.base_stats.world_level}` : "--",
                       },
                       {
                         label: "活跃天数",
-                        val:
-                          report.base_stats.active_days != null
-                            ? `${report.base_stats.active_days} 天`
-                            : "--",
+                        val: report.base_stats.active_days != null ? `${report.base_stats.active_days} 天` : "--",
                       },
                       {
                         label: "共鸣者",
-                        val:
-                          report.base_stats.role_num != null
-                            ? `${report.base_stats.role_num} 位`
-                            : "--",
+                        val: report.base_stats.role_num != null ? `${report.base_stats.role_num} 位` : "--",
                       },
                       {
-                        label: "达成成就",
+                        label: "成就",
                         val:
-                          report.base_stats.achievement_count != null
-                            ? `${report.base_stats.achievement_count}`
-                            : "--",
+                          report.base_stats.achievement_count != null ? `${report.base_stats.achievement_count}` : "--",
                       },
                       {
                         label: "奇藏箱",
-                        val:
-                          report.base_stats.total_chests != null
-                            ? `${report.base_stats.total_chests}`
-                            : "--",
+                        val: report.base_stats.total_chests != null ? `${report.base_stats.total_chests}` : "--",
                       },
                     ].map((it) => (
-                      <div
-                        key={it.label}
-                        className="rounded-xl border border-[#E2EEF9] bg-[#F8FBFF]/90 px-3 py-2 text-center"
-                      >
-                        <div className="text-[10.5px] text-[#7D94B2]">
-                          {it.label}
-                        </div>
-                        <div className="mt-0.5 font-mono text-[14px] font-bold text-[#0F1F38] tabular-nums">
-                          {it.val}
-                        </div>
-                      </div>
+                      <Tile key={it.label} className="px-3 py-2.5">
+                        <div className="truncate text-[12px] text-[#8E8E93]">{it.label}</div>
+                        <div className="kh-num mt-0.5 truncate text-[17px] font-bold text-black">{it.val}</div>
+                      </Tile>
                     ))}
                   </div>
                 </section>
               )}
 
               {report.warnings.length > 0 && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/85 px-3.5 py-2 text-[11.5px] text-amber-800">
+                <div className="rounded-[14px] bg-[#FFF3E3] px-4 py-2.5 text-[12.5px] text-[#7A4300]">
                   {report.warnings.join("；")}
                 </div>
               )}

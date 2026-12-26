@@ -1,83 +1,123 @@
-import React, { useRef } from "react";
+import React, { useMemo, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { FolderOpen, ScrollText } from "lucide-react";
-import { useGsapStagger } from "../../hooks/useGsapReveal";
+import { FolderOpen, Search } from "lucide-react";
+import {
+  EmptyState,
+  PageHeader,
+  PillButton,
+  Segmented,
+  Widget,
+  type Tone,
+  TINT,
+} from "../../components/ui/ios";
 import type { LogEntry } from "../../types";
 
 interface LogsPageProps {
   logs: LogEntry[];
 }
 
+type LevelFilter = "all" | LogEntry["level"];
+
+const LEVEL_META: Record<LogEntry["level"], { label: string; tone: Tone }> = {
+  ok: { label: "成功", tone: "green" },
+  info: { label: "信息", tone: "blue" },
+  warn: { label: "警告", tone: "orange" },
+  error: { label: "错误", tone: "red" },
+};
+
 export default function LogsPage({ logs }: LogsPageProps) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  useGsapStagger(rootRef, []);
+  const [level, setLevel] = useState<LevelFilter>("all");
+  const [keyword, setKeyword] = useState("");
+
+  const counts = useMemo(() => {
+    const c: Record<LogEntry["level"], number> = { ok: 0, info: 0, warn: 0, error: 0 };
+    for (const l of logs) if (c[l.level] !== undefined) c[l.level] += 1;
+    return c;
+  }, [logs]);
+
+  const visible = useMemo(() => {
+    const kw = keyword.trim().toLowerCase();
+    return [...logs]
+      .reverse()
+      .filter((l) => (level === "all" ? true : l.level === level))
+      .filter((l) => (kw ? l.message.toLowerCase().includes(kw) : true));
+  }, [logs, level, keyword]);
+
+  const options: { value: LevelFilter; label: React.ReactNode }[] = [
+    { value: "all", label: `全部 ${logs.length}` },
+    { value: "error", label: `错误 ${counts.error}` },
+    { value: "warn", label: `警告 ${counts.warn}` },
+    { value: "ok", label: `成功 ${counts.ok}` },
+    { value: "info", label: `信息 ${counts.info}` },
+  ];
 
   return (
     <div
-      ref={rootRef}
-      className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col gap-4"
+      className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col"
     >
-      <section className="gsap-reveal flex shrink-0 flex-wrap items-end justify-between gap-3 pt-1">
-        <div>
-          <div className="font-mono text-[10.5px] font-semibold tracking-[0.24em] text-[#6A88AC]">
-            SYSTEM RUNTIME · LOGS
-          </div>
-          <div className="mt-1 flex items-baseline gap-3">
-            <h1 className="text-[32px] font-bold leading-none tracking-tight text-[#0E2240]">
-              运行日志
-            </h1>
-            <span className="font-light tracking-[0.24em] text-[#6E88A8]">
-              LOGS
-            </span>
-          </div>
-          <p className="mt-1.5 text-[12.5px] text-[#5B7290]">
-            实时记录启动委托、同步切态、抽卡拉取与官方日历缓存状态（共 {logs.length} 条）
-          </p>
+      <PageHeader
+        className="shrink-0"
+        sub="启动、同步、抽卡与日历"
+        title="运行日志"
+        actions={
+          <PillButton
+            variant="tinted"
+            onClick={() => invoke("open_channel_folder", { channel: "data" })}
+            icon={<FolderOpen className="h-3.5 w-3.5" />}
+          >
+            数据目录
+          </PillButton>
+        }
+      />
+
+      <Widget className="flex min-h-0 flex-1 flex-col !p-5">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+          <Segmented value={level} options={options} onChange={setLevel} />
+          <label className="flex h-9 w-[260px] items-center gap-2 rounded-full bg-[#F5F6F9] px-3.5 ring-[#007AFF]/40 focus-within:ring-2">
+            <Search className="h-3.5 w-3.5 shrink-0 text-[#8E8E93]" />
+            <input
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="搜索日志内容"
+              className="min-w-0 flex-1 bg-transparent text-[13px] text-black outline-none placeholder:text-[#AEAEB2] select-text"
+            />
+          </label>
         </div>
 
-        <button
-          type="button"
-          onClick={() => invoke("open_channel_folder", { channel: "data" })}
-          className="kh-light-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-semibold text-[#2E486B] transition hover:border-[#9EC9F5] hover:bg-white hover:text-[#1F74DC]"
-        >
-          <FolderOpen className="h-3.5 w-3.5" />
-          打开数据目录
-        </button>
-      </section>
-
-      <section className="gsap-reveal kh-glass-card flex min-h-0 flex-1 flex-col rounded-[22px] p-5">
-        {logs.length === 0 ? (
-          <div className="flex flex-1 flex-col items-center justify-center text-[#8297B2]">
-            <ScrollText className="h-8 w-8 text-[#B5D2F2]" />
-            <div className="mt-2.5 text-[13px]">暂无运行日志</div>
-          </div>
+        {visible.length === 0 ? (
+          <EmptyState
+            className="flex-1"
+            title={logs.length === 0 ? "暂无运行日志" : "没有符合条件的日志"}
+            hint={logs.length === 0 ? "启动、同步等操作会记录在这里" : "换个筛选条件试试"}
+          />
         ) : (
-          <div className="kh-card-scroll min-h-0 flex-1 divide-y divide-[#EAF2FA] overflow-y-auto pr-1.5 font-mono text-[12px]">
-            {[...logs].reverse().map((l, idx) => (
-              <div
-                key={`${l.time}-${idx}`}
-                className="flex items-start gap-3 py-2.5 leading-relaxed select-text"
-              >
-                <span className="shrink-0 text-[#8297B2]">[{l.time}]</span>
-                <span
-                  className={`shrink-0 rounded-md px-1.5 py-0.5 text-[10px] font-bold uppercase ${
-                    l.level === "ok"
-                      ? "bg-[#E6F7F0] text-[#17875C]"
-                      : l.level === "error"
-                        ? "bg-[#FDECEF] text-[#C43E57]"
-                        : l.level === "warn"
-                          ? "bg-[#FFF4DC] text-[#A86910]"
-                          : "bg-[#EAF4FF] text-[#1E68C8]"
-                  }`}
+          <div className="kh-card-scroll mt-4 min-h-0 flex-1 space-y-1.5 overflow-y-auto pr-1">
+            {visible.map((l, idx) => {
+              const m = LEVEL_META[l.level] || LEVEL_META.info;
+              const t = TINT[m.tone];
+              return (
+                <div
+                  key={`${l.time}-${idx}`}
+                  className="flex items-start gap-3 rounded-[14px] bg-[#F5F6F9] px-3.5 py-2.5 select-text"
                 >
-                  {l.level}
-                </span>
-                <span className="text-[#1F3554]">{l.message}</span>
-              </div>
-            ))}
+                  <span
+                    className="mt-[1px] shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold"
+                    style={{ background: t.bg, color: t.label }}
+                  >
+                    {m.label}
+                  </span>
+                  <span className="min-w-0 flex-1 break-all text-[13px] leading-relaxed text-[#1C1C1E]">
+                    {l.message}
+                  </span>
+                  <span className="kh-num mt-[2px] shrink-0 text-[12px] text-[#8E8E93]">
+                    {l.time}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         )}
-      </section>
+      </Widget>
     </div>
   );
 }
