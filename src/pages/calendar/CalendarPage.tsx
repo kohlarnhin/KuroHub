@@ -2,6 +2,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import {
   CheckCircle2,
+  Coins,
   Image as ImageIcon,
   Loader2,
   RefreshCw,
@@ -28,6 +29,7 @@ import {
   WikiEventModal,
   type EventModalState,
 } from "./WikiEventModal";
+import VersionResourcesModal from "./VersionResourcesModal";
 
 function accountChipLabel(acc: CachedActiveProfile): string {
   if (acc.alias.trim()) return acc.alias.trim();
@@ -290,6 +292,7 @@ export default function CalendarPage() {
   const [calibratingId, setCalibratingId] = useState<string | null>(null);
   const [calibDate, setCalibDate] = useState("");
   const [showPoster, setShowPoster] = useState(false);
+  const [showResources, setShowResources] = useState(false);
   const [activeEventModal, setActiveEventModal] =
     useState<EventModalState | null>(null);
   const [detailCache, setDetailCache] = useState<
@@ -472,6 +475,15 @@ export default function CalendarPage() {
         </div>
 
         <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={() => setShowResources(true)}
+            className="kh-light-pill inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-[12.5px] font-semibold text-[#1B68C9] transition hover:border-[#8DC0F5] hover:bg-white hover:text-[#1559B5]"
+          >
+            <Coins className="h-3.5 w-3.5" />
+            版本资源汇总
+          </button>
+
           {ver?.calendar_image_url && (
             <button
               type="button"
@@ -778,6 +790,13 @@ export default function CalendarPage() {
           onClose={() => setShowPoster(false)}
         />
       )}
+
+      <VersionResourcesModal
+        open={showResources}
+        currentVersionCode={ver?.version_code}
+        currentVersionName={ver?.version_name}
+        onClose={() => setShowResources(false)}
+      />
 
       {activeEventModal && (
         <WikiEventModal

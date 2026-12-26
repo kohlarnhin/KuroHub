@@ -9,6 +9,7 @@ mod kurobbs;
 mod manifest;
 mod pgr;
 mod pgr_reminders;
+mod resources;
 mod storage;
 mod sync_engine;
 mod tail_patch;
@@ -282,6 +283,7 @@ fn main() {
             commands::calendar::toggle_endgame_completion,
             commands::calendar::calibrate_endgame_anchor,
             commands::calendar::get_wiki_event_detail,
+            commands::calendar::get_wuwa_version_resources,
             commands::calendar::open_external_url,
             commands::pgr::get_pgr_environment,
             commands::pgr::launch_pgr,

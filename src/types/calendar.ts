@@ -103,3 +103,94 @@ export interface CalendarResponse {
   tower_anchor_date: string;
   whiwa_anchor_date: string;
 }
+
+export interface ResourceBundleTotals {
+  astrites: number;
+  radiant_tide: number;
+  forging_tide: number;
+  lustrous_tide: number;
+  limited_char_pulls: number;
+  limited_total_pulls: number;
+}
+
+export interface ResourceEntryItem {
+  name: string;
+  raw_name: string;
+  astrites: number;
+  radiant_tide: number;
+  forging_tide: number;
+  lustrous_tide: number;
+  note: string;
+}
+
+export interface ResourceCategoryGroup {
+  key: "recurring" | "events" | "permanent" | "mail" | string;
+  title: string;
+  is_permanent: boolean;
+  astrites: number;
+  radiant_tide: number;
+  forging_tide: number;
+  lustrous_tide: number;
+  limited_char_pulls: number;
+  limited_total_pulls: number;
+  items: ResourceEntryItem[];
+}
+
+export interface PaidAddonItem extends ResourceBundleTotals {
+  name: string;
+  note: string;
+}
+
+export interface VersionPaidAddons {
+  lunite_subscription: PaidAddonItem;
+  pioneer_podcast: PaidAddonItem;
+}
+
+export interface VersionTotalsMatrix {
+  f2p: ResourceBundleTotals;
+  monthly: ResourceBundleTotals;
+  monthly_bp: ResourceBundleTotals;
+  f2p_without_permanent: ResourceBundleTotals;
+  monthly_without_permanent: ResourceBundleTotals;
+  monthly_bp_without_permanent: ResourceBundleTotals;
+}
+
+export interface ExcludedGlobalItem {
+  name: string;
+  astrites: number;
+  radiant_tide: number;
+  forging_tide: number;
+  lustrous_tide: number;
+}
+
+export interface VersionResourceSummary {
+  version_code: string;
+  tab_name: string;
+  title_zh: string;
+  title_en: string;
+  release_date: string;
+  total_days: number;
+  is_wip: boolean;
+  categories: ResourceCategoryGroup[];
+  paid_addons: VersionPaidAddons;
+  totals: VersionTotalsMatrix;
+  excluded_global_only: ExcludedGlobalItem[];
+}
+
+export interface VersionResourcesDataset {
+  schema_version: number;
+  source_name: string;
+  source_url: string;
+  synced_at: string;
+  latest_version: string;
+  versions: VersionResourceSummary[];
+}
+
+export interface VersionResourcesResponse {
+  dataset: VersionResourcesDataset;
+  fetched_at: string;
+  fetched_unix: number;
+  from_cache: boolean;
+  source_channel: string;
+  fetch_warning: string | null;
+}

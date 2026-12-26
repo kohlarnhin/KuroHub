@@ -4,6 +4,7 @@ use crate::calendar::{
 };
 use crate::commands::{push_log, RuntimeState};
 use crate::config::load_config;
+use crate::resources::{get_wuwa_version_resources_data, VersionResourcesResponse};
 use crate::win_fs::launch_external;
 use tauri::{AppHandle, State};
 
@@ -64,6 +65,30 @@ pub async fn get_wiki_event_detail(
 ) -> Result<WikiEventDetail, String> {
     let cfg = load_config();
     fetch_wiki_event_detail(&cfg, &entry_id, wiki_type.as_deref()).await
+}
+
+#[tauri::command]
+pub async fn get_wuwa_version_resources(
+    force_refresh: bool,
+    rt: State<'_, RuntimeState>,
+    app: AppHandle,
+) -> Result<VersionResourcesResponse, String> {
+    let cfg = load_config();
+    let res = get_wuwa_version_resources_data(&cfg, force_refresh).await?;
+    if !res.from_cache {
+        push_log(
+            &rt,
+            Some(&app),
+            "ok",
+            format!(
+                "已同步鸣潮版本资源汇总（最新 v{}，共 {} 个历史版本，渠道：{}）",
+                res.dataset.latest_version,
+                res.dataset.versions.len(),
+                res.source_channel
+            ),
+        );
+    }
+    Ok(res)
 }
 
 #[tauri::command]
