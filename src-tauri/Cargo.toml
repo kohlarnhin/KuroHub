@@ -1,6 +1,6 @@
 [package]
 name = "wuwa-channel-sync"
-version = "1.0.5-b1"
+version = "1.0.5-b2"
 description = "KuroHub · 库洛游戏多端同步与账号中心（鸣潮 / 战双帕弥什 / 库街区）"
 authors = ["KuroHub"]
 edition = "2021"
