@@ -43,6 +43,8 @@ export default function UpdateCheckerCard({
   const [progress, setProgress] = useState<UpdateProgressEvent | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [mirrorPrefix, setMirrorPrefix] = useState("");
+  const [previewOn, setPreviewOn] = useState(false);
+  const [savingPreview, setSavingPreview] = useState(false);
 
   useEffect(() => {
     if (initialResult && !checkRes) {
@@ -52,7 +54,10 @@ export default function UpdateCheckerCard({
 
   useEffect(() => {
     invoke<AppMetaInfo>("get_app_meta")
-      .then(setMeta)
+      .then((m) => {
+        setMeta(m);
+        setPreviewOn(!!m.update_preview);
+      })
       .catch(() => {});
 
     let unlisten: (() => void) | null = null;
@@ -85,6 +90,22 @@ export default function UpdateCheckerCard({
       setErrorMsg(String(e));
     } finally {
       setChecking(false);
+    }
+  };
+
+  const handleTogglePreview = async () => {
+    const next = !previewOn;
+    setSavingPreview(true);
+    setErrorMsg(null);
+    try {
+      await invoke<boolean>("set_update_preview", { enabled: next });
+      setPreviewOn(next);
+      setCheckRes(null);
+      setProgress(null);
+    } catch (e) {
+      setErrorMsg(String(e));
+    } finally {
+      setSavingPreview(false);
     }
   };
 
@@ -142,6 +163,11 @@ export default function UpdateCheckerCard({
               <span className="rounded-full border border-[#CDE1FA] bg-[#EFF6FF] px-2.5 py-0.5 font-mono text-[11px] font-semibold text-[#1D6FD6]">
                 v{meta?.version || "1.0.0"}
               </span>
+              {meta?.is_preview_build && (
+                <span className="rounded-full border border-[#F3DDB0] bg-[#FFF8EA] px-2.5 py-0.5 text-[11px] font-semibold text-[#A8701A]">
+                  预览版
+                </span>
+              )}
               <span className="rounded-full border border-[#CFE9DC] bg-[#F1FBF6] px-2.5 py-0.5 text-[11px] font-medium text-[#1F7A52]">
                 Windows 绿色免安装 · 加密 SQLite
               </span>
@@ -236,6 +262,35 @@ export default function UpdateCheckerCard({
         </div>
       </div>
 
+      {/* 预览版更新开关 */}
+      <div className="mt-3.5 flex items-center justify-between gap-4 rounded-xl border border-[#E4EEF9] bg-[#F7FBFF] px-4 py-3">
+        <div className="min-w-0">
+          <div className="text-[12px] font-bold text-[#1B3A63]">接收预览版更新</div>
+          <div className="mt-0.5 text-[11px] text-[#6B84A3]">
+            {previewOn
+              ? "已开启：会更新到最新的预览版或正式版，只升不降"
+              : "已关闭：只更新正式版；预览版功能更新，但可能不稳定"}
+          </div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={previewOn}
+          aria-label="接收预览版更新"
+          onClick={handleTogglePreview}
+          disabled={savingPreview || updating}
+          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+            previewOn ? "bg-[#1D6FD6]" : "bg-[#CBD8E8]"
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 h-5 w-5 rounded-full bg-white shadow transition-[left] ${
+              previewOn ? "left-[22px]" : "left-0.5"
+            }`}
+          />
+        </button>
+      </div>
+
       {/* 错误提示 */}
       {errorMsg && (
         <div className="mt-3.5 rounded-xl border border-[#F8D0D5] bg-[#FFF5F6] px-4 py-2.5 text-[12px] text-[#B42336]">
@@ -262,6 +317,16 @@ export default function UpdateCheckerCard({
               <span className="text-[13px] font-bold text-[#0E2240]">
                 {checkRes.message}
               </span>
+              {checkRes.has_update && checkRes.is_preview && (
+                <span className="rounded-full border border-[#F3DDB0] bg-[#FFF8EA] px-2 py-0.5 text-[11px] font-semibold text-[#A8701A]">
+                  预览版
+                </span>
+              )}
+              {checkRes.has_update && checkRes.is_required_step && (
+                <span className="rounded-full border border-[#F8D0D5] bg-[#FFF5F6] px-2 py-0.5 text-[11px] font-semibold text-[#B42336]">
+                  必经版本
+                </span>
+              )}
             </div>
 
             <div className="flex items-center gap-2">

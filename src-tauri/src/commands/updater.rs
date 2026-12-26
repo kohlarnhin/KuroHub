@@ -4,6 +4,7 @@ use crate::updater::{
     check_github_update as run_check_update,
     download_and_apply_update as run_download_update,
     get_app_meta as read_app_meta,
+    save_update_preview,
     AppMetaInfo, UpdateCheckResult,
 };
 use std::fs;
@@ -74,4 +75,25 @@ pub async fn download_and_apply_update(
         Err(e) => push_log(&rt, Some(&app), "error", format!("[原地更新] {e}")),
     }
     res
+}
+
+/// 预览更新开关：开启后可更新到预览版（也仍可更新到更高的正式版）
+#[tauri::command]
+pub fn set_update_preview(
+    rt: State<'_, RuntimeState>,
+    app: AppHandle,
+    enabled: bool,
+) -> Result<bool, String> {
+    save_update_preview(enabled)?;
+    push_log(
+        &rt,
+        Some(&app),
+        "info",
+        if enabled {
+            "[版本检查] 已开启预览版更新"
+        } else {
+            "[版本检查] 已关闭预览版更新，此后只更新正式版"
+        },
+    );
+    Ok(enabled)
 }

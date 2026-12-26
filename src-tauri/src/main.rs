@@ -13,6 +13,7 @@ mod resources;
 mod storage;
 mod sync_engine;
 mod tail_patch;
+mod update_channel;
 mod updater;
 mod win_fs;
 
@@ -313,6 +314,7 @@ fn main() {
             commands::updater::open_data_dir,
             commands::updater::check_github_update,
             commands::updater::download_and_apply_update,
+            commands::updater::set_update_preview,
         ])
         .run(tauri::generate_context!())
         .expect("error while running KuroHub");

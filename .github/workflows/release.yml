@@ -1,0 +1,89 @@
+name: Release
+
+# 推送 v* 标签自动打包 Windows 单文件并发布到 GitHub Releases
+#   正式版：v1.0.3        → 正式 Release（Latest）
+#   预览版：v1.0.3-b1     → Pre-release（不会成为 Latest，正式通道用户看不到）
+# 发布说明取 release-notes/<tag>.md；需要设为必经版本时，在说明里加一行 <!-- kurohub:required -->
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "要发布的标签（例如 v1.0.3 或 v1.0.3-b1），需已存在"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
+      - name: 校验版本号
+        shell: pwsh
+        run: |
+          $ver = $env:TAG.TrimStart('v')
+          if ($ver -notmatch '^\d+\.\d+\.\d+(-b[1-9]\d*)?$') { throw "标签格式应为 v1.2.3 或 v1.2.3-b1，实际 $env:TAG" }
+          $conf = (Get-Content src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $pkg  = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $cargo = (Select-String -Path src-tauri/Cargo.toml -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1).Matches[0].Groups[1].Value
+          if ($conf -ne $ver -or $pkg -ne $ver -or $cargo -ne $ver) { throw "版本不一致：tag=$ver tauri=$conf package=$pkg cargo=$cargo" }
+          if (-not (Test-Path "release-notes/$env:TAG.md")) { throw "缺少发布说明 release-notes/$env:TAG.md" }
+          "PRERELEASE=$(if ($ver -match '-b') { 'true' } else { 'false' })" >> $env:GITHUB_ENV
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: 构建前端
+        run: |
+          npm ci
+          npm run build
+
+      - name: 编译 KuroHub.exe
+        shell: pwsh
+        working-directory: src-tauri
+        run: |
+          $env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$env:GITHUB_WORKSPACE=/kurohub"
+          cargo build --release --features custom-protocol
+          if ($LASTEXITCODE -ne 0) { throw "Rust 编译失败" }
+          Copy-Item target/release/wuwa-channel-sync.exe ../KuroHub.exe -Force
+
+      - name: 生成发布说明
+        shell: pwsh
+        run: |
+          $hash = (Get-FileHash KuroHub.exe -Algorithm SHA256).Hash
+          $size = [Math]::Round((Get-Item KuroHub.exe).Length / 1MB, 2)
+          $notes = Get-Content "release-notes/$env:TAG.md" -Raw -Encoding UTF8
+          $notes += "`n`n### 校验信息`n- 文件：KuroHub.exe（$size MB）`n- SHA-256：``$hash``"
+          Set-Content -Path release-body.md -Value $notes -Encoding UTF8
+
+      - name: 发布到 GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: KuroHub ${{ env.TAG }}
+          body_path: release-body.md
+          prerelease: ${{ env.PRERELEASE }}
+          make_latest: ${{ env.PRERELEASE == 'true' && 'false' || 'true' }}
+          files: KuroHub.exe

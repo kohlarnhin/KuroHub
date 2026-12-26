@@ -207,6 +207,8 @@ export interface AppMetaInfo {
   db_path: string;
   exe_path: string;
   is_portable: boolean;
+  is_preview_build: boolean;
+  update_preview: boolean;
 }
 
 export interface UpdateCheckResult {
@@ -221,6 +223,10 @@ export interface UpdateCheckResult {
   download_url: string;
   asset_size: number;
   message: string;
+  channel: "stable" | "preview";
+  is_preview: boolean;
+  is_required_step: boolean;
+  newest_version: string;
 }
 
 export interface UpdateProgressEvent {
