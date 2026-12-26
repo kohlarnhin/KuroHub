@@ -66,6 +66,7 @@ export default function TopNavBar({
       { key: "accounts", label: "账号管理" },
       { key: "gacha", label: "抽卡手账" },
       { key: "calendar", label: "周期与活动" },
+      { key: "resources", label: "版本资源" },
     ];
     if (multiChannelEnabled) {
       items.push({ key: "multi_channel", label: "多渠道" });

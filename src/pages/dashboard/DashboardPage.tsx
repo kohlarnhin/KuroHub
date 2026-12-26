@@ -179,6 +179,40 @@ export default function DashboardPage({
     onSelectHeroPoster(p);
   }, [featuredBanner, cal?.snapshot.featured_poster_url, onSelectHeroPoster]);
 
+  const verInfo = cal?.snapshot.version;
+  const [verPulls, setVerPulls] = useState<{ f2p: number; monthly: number; bp: number } | null>(null);
+  useEffect(() => {
+    let alive = true;
+    invoke<any>("get_wuwa_version_resources", { forceRefresh: false })
+      .then((data) => {
+        if (!alive) return;
+        const list: any[] = data?.dataset?.versions || [];
+        const code = (verInfo?.version_code || "").trim();
+        const v = list.find((x) => x.version_code === code) ?? list[0];
+        if (v)
+          setVerPulls({
+            f2p: v.totals.f2p.limited_char_pulls,
+            monthly: v.totals.monthly.limited_char_pulls,
+            bp: v.totals.monthly_bp.limited_char_pulls,
+          });
+      })
+      .catch(() => {});
+    return () => {
+      alive = false;
+    };
+  }, [verInfo?.version_code]);
+  const nextVer = useMemo(() => {
+    const unix = verInfo?.next_open_unix || 0;
+    const t = verInfo?.next_open_time || "";
+    let day = t.length >= 10 ? t.slice(5, 10) : "";
+    if (!day && unix > 0) {
+      const d = new Date(unix * 1000);
+      day = `${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+    const days = unix > nowUnix ? Math.ceil((unix - nowUnix) / 86400) : 0;
+    return { day, days };
+  }, [verInfo?.next_open_unix, verInfo?.next_open_time, nowUnix]);
+
   const featuredRem = useMemo(() => {
     if (!featuredBanner || featuredBanner.end_unix <= nowUnix) {
       const vEnd = cal?.snapshot.version.end_unix || nowUnix + 10 * 86400;
@@ -394,7 +428,7 @@ export default function DashboardPage({
         {/* 左卡：抽卡手账（默认显示主账号，点按钮按账号管理排序循环切换） */}
         <div
           onClick={() => onOpenGachaAccount(gacha?.account_key ?? null)}
-          className="gsap-reveal kh-glass-card kh-glass-card-hover col-span-12 cursor-pointer rounded-[22px] p-5 lg:col-span-4"
+          className="gsap-reveal kh-glass-card kh-glass-card-hover col-span-12 cursor-pointer rounded-[22px] p-5 lg:col-span-3"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
@@ -538,7 +572,7 @@ export default function DashboardPage({
         {/* 中卡：周期倒计时 */}
         <div
           onClick={() => onNavigate("calendar")}
-          className="gsap-reveal kh-glass-card kh-glass-card-hover col-span-12 cursor-pointer rounded-[22px] p-5 lg:col-span-4"
+          className="gsap-reveal kh-glass-card kh-glass-card-hover col-span-12 cursor-pointer rounded-[22px] p-5 lg:col-span-3"
         >
           <div className="flex items-start justify-between">
             <div>
@@ -595,7 +629,7 @@ export default function DashboardPage({
         {/* 右卡：当期 UP 唤取（一键循环切池 + 切图 + 联动背景海报） */}
         <div
           onClick={() => onNavigate("calendar")}
-          className="gsap-reveal kh-glass-accent relative col-span-12 flex cursor-pointer flex-col justify-between overflow-hidden rounded-[22px] p-5 lg:col-span-4"
+          className="gsap-reveal kh-glass-accent relative col-span-12 flex cursor-pointer flex-col justify-between overflow-hidden rounded-[22px] p-5 lg:col-span-3"
         >
           <img
             key={featuredCardArt}
@@ -636,14 +670,14 @@ export default function DashboardPage({
               {featuredCategoryLabel}
             </span>
 
-            <h3 className="mt-2.5 max-w-[200px] truncate text-[22px] font-bold tracking-tight text-[#0E2240]">
+            <h3 className="mt-2.5 max-w-[150px] truncate text-[20px] font-bold tracking-tight text-[#0E2240]">
               {featuredTitle}
             </h3>
-            <div className="mt-0.5 max-w-[200px] truncate text-[12px] font-medium text-[#466B98]">
+            <div className="mt-0.5 max-w-[150px] truncate text-[12px] font-medium text-[#466B98]">
               {featuredSubtitle}
             </div>
 
-            <p className="mt-2.5 max-w-[205px] text-[11.5px] leading-relaxed text-[#566C8A]">
+            <p className="mt-2.5 max-w-[160px] text-[11.5px] leading-relaxed text-[#566C8A]">
               {activeBannerCount} 个当期卡池与 {activeEventCount}{" "}
               项官方活动实时同步，每小时本地缓存。
             </p>
@@ -663,6 +697,52 @@ export default function DashboardPage({
               </span>
               <span className="ml-1 text-[11px] text-[#566C8A]">时</span>
             </div>
+          </div>
+        </div>
+
+        {/* 第四卡：当前版本资源 + 下版本开启日期 */}
+        <div
+          onClick={() => onNavigate("resources")}
+          className="gsap-reveal kh-glass-card kh-glass-card-hover col-span-12 flex cursor-pointer flex-col rounded-[22px] p-5 lg:col-span-3"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <div className="font-mono text-[10px] font-semibold tracking-[0.16em] text-[#7D94B2]">
+                VERSION SUPPLY
+              </div>
+              <div className="mt-0.5 text-[11px] text-[#6B819E]">
+                {verInfo ? `当前版本 v${verInfo.version_code}` : "当前版本"}
+              </div>
+              <h2 className="mt-0.5 truncate text-[16px] font-bold text-[#0F1F38]" title={verInfo?.version_name}>
+                {verInfo?.version_name || "版本资源"}
+              </h2>
+            </div>
+            <span className="shrink-0 text-[12px] font-semibold text-[#1F74DC]">明细 →</span>
+          </div>
+
+          <div className="mt-3 text-[11px] text-[#6B819E]">本版本可得限定角色抽</div>
+          <div className="mt-1.5 grid grid-cols-3 gap-2">
+            {[
+              { k: "零氪", v: verPulls?.f2p },
+              { k: "小月卡", v: verPulls?.monthly },
+              { k: "大小月卡", v: verPulls?.bp },
+            ].map((t) => (
+              <div key={t.k} className="min-w-0 rounded-xl bg-white/70 px-2.5 py-2">
+                <div className="truncate text-[11px] text-[#6B819E]">{t.k}</div>
+                <div className="mt-0.5 truncate font-mono text-[18px] font-bold text-[#0F1F38]">
+                  {t.v !== undefined ? t.v.toFixed(1) : "--"}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          <div className="mt-auto flex items-baseline justify-between border-t border-[#D2E6FA] pt-3">
+            <span className="text-[11.5px] font-medium text-[#566C8A]">
+              下版本 {nextVer.day || "待定"} 开启
+            </span>
+            <span className="font-mono text-[12px] text-[#566C8A]">
+              还有 <strong className="text-[16px] font-bold text-[#1A65C6]">{nextVer.days}</strong> 天
+            </span>
           </div>
         </div>
       </section>

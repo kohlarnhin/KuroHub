@@ -6,6 +6,7 @@ export type NavKey =
   | "gacha"
   | "endgame"
   | "calendar"
+  | "resources"
   | "multi_channel"
   | "paths"
   | "cache"

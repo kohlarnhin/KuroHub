@@ -14,6 +14,7 @@ import AboutPage from "./pages/about/AboutPage";
 import AccountsPage from "./pages/accounts/AccountsPage";
 import StorageCleanPage from "./pages/cache/StorageCleanPage";
 import CalendarPage from "./pages/calendar/CalendarPage";
+import VersionResourcesPage from "./pages/resources/VersionResourcesPage";
 import DashboardPage from "./pages/dashboard/DashboardPage";
 import GachaPage from "./pages/gacha/GachaPage";
 import HelpGuidePage from "./pages/guide/HelpGuidePage";
@@ -247,6 +248,7 @@ export default function App() {
         wuwaNav === "accounts" ||
         wuwaNav === "gacha" ||
         wuwaNav === "calendar" ||
+        wuwaNav === "resources" ||
         wuwaNav === "endgame" ||
         wuwaNav === "multi_channel" ||
         wuwaNav === "logs")) ||
@@ -366,6 +368,8 @@ export default function App() {
             {(wuwaNav === "calendar" || wuwaNav === "endgame") && (
               <CalendarPage />
             )}
+
+            {wuwaNav === "resources" && <VersionResourcesPage />}
 
             {wuwaNav === "multi_channel" && multiChannelEnabled && (
               <div className="mx-auto flex h-full min-h-0 w-full max-w-[1480px] flex-col gap-3">

@@ -26,7 +26,6 @@ import type {
 } from "../../types";
 import { shortDateOnly } from "../../utils/format";
 import { CalendarPosterModal, WikiEventModal, type EventModalState } from "./WikiEventModal";
-import VersionResourcesModal from "./VersionResourcesModal";
 import VersionHeroCard from "./VersionHeroCard";
 import BannerListCard from "./BannerListCard";
 import EventListCard from "./EventListCard";
@@ -207,7 +206,6 @@ export default function CalendarPage() {
   const [calibratingId, setCalibratingId] = useState<string | null>(null);
   const [calibDate, setCalibDate] = useState("");
   const [showPoster, setShowPoster] = useState(false);
-  const [showResources, setShowResources] = useState(false);
   const [activeEventModal, setActiveEventModal] =
     useState<EventModalState | null>(null);
   const [detailCache, setDetailCache] = useState<
@@ -435,7 +433,6 @@ export default function CalendarPage() {
             <VersionHeroCard
               version={data.snapshot.version}
               nowUnix={nowUnix}
-              onOpenResources={() => setShowResources(true)}
             />
             {data.endgame_cycles.slice(0, 4).map((cycle) => (
               <CycleWidget
@@ -470,12 +467,6 @@ export default function CalendarPage() {
         <CalendarPosterModal imageUrl={ver.calendar_image_url} onClose={() => setShowPoster(false)} />
       )}
 
-      <VersionResourcesModal
-        open={showResources}
-        currentVersionCode={ver?.version_code}
-        currentVersionName={ver?.version_name}
-        onClose={() => setShowResources(false)}
-      />
 
       {activeEventModal && <WikiEventModal modal={activeEventModal} onClose={() => setActiveEventModal(null)} />}
 
