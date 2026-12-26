@@ -71,10 +71,10 @@ export default function VersionHeroCard({ version, nowUnix, onOpenResources }: V
   return (
     <HeroWidget tone="purple" className="flex h-full min-w-0 flex-col !p-5">
       <div className="flex items-center justify-between gap-2">
-        <span className="kh-num truncate text-[13px] font-semibold text-[#5856D6]">
+        <span className="kh-num truncate text-[13px] font-semibold text-[#8E8E93]">
           当前版本 · {shortSpan(version.start_time, version.end_time, version.start_unix, version.end_unix)}
         </span>
-        <span className="kh-num rounded-full bg-white/80 px-2.5 py-0.5 text-[12px] font-bold text-[#5856D6]">
+        <span className="kh-num rounded-full bg-white/80 px-2.5 py-0.5 text-[12px] font-bold text-[#8E8E93]">
           v{version.version_code}
         </span>
       </div>
@@ -88,7 +88,7 @@ export default function VersionHeroCard({ version, nowUnix, onOpenResources }: V
           {remainHours} 时后结束 · 已过 {elapsedDays}/{totalDays} 天
         </span>
       </div>
-      <Progress value={elapsed / total} color="#5856D6" track="rgba(88,86,214,.14)" height={6} className="mt-2.5" />
+      <Progress value={elapsed / total} color="#007AFF" track="rgba(0,122,255,.12)" height={6} className="mt-2.5" />
       <div
         className="kh-num mt-1.5 truncate text-[12px] text-[#5B6B80]"
         title={`${version.next_maint_time ? `${version.next_maint_time.slice(11, 16)} 维护 · ` : ""}距开服 ${fmtCountdown(nextOpenRemain)}`}
@@ -104,8 +104,8 @@ export default function VersionHeroCard({ version, nowUnix, onOpenResources }: V
         title="查看本版本资源明细、切换历代版本"
       >
         <div className="flex items-center justify-between">
-          <span className="text-[12px] font-semibold text-[#5856D6]">本版本可得 · 限定角色抽</span>
-          <span className="inline-flex items-center text-[12px] font-semibold text-[#5856D6]">
+          <span className="text-[12px] font-semibold text-[#8E8E93]">本版本可得 · 限定角色抽</span>
+          <span className="inline-flex items-center text-[12px] font-semibold text-[#007AFF]">
             明细
             <ChevronRight className="h-3.5 w-3.5" />
           </span>

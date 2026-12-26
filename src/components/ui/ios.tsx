@@ -120,8 +120,8 @@ export function HeroWidget({
 }: DivProps & { tone?: Tone }) {
   return (
     <div
-      className={cx("kh-widget kh-hero rounded-[26px] p-6 text-[#0F1F38]", className)}
-      style={{ background: HERO_BG[tone], ["--hero-accent" as any]: HERO_ACCENT[tone], ...style }}
+      className={cx("kh-widget kh-hero kh-mono rounded-[26px] bg-white p-6 text-[#1C1C1E]", className)}
+      style={{ ["--hero-accent" as any]: "#007AFF", ...style }}
       data-tone={tone}
       {...rest}
     >
@@ -140,8 +140,9 @@ export function TintWidget({
 }: DivProps & { tone?: Tone }) {
   return (
     <div
-      className={cx("kh-widget rounded-[26px] p-6", className)}
-      style={{ background: TINT[tone].bg, ...style }}
+      className={cx("kh-widget kh-mono rounded-[26px] bg-white p-6", className)}
+      style={style}
+      data-tone={tone}
       {...rest}
     >
       {children}
@@ -172,7 +173,10 @@ export function WidgetHeader({
   onHero?: boolean;
   className?: string;
 }) {
-  const color = onHero ? "var(--hero-accent, #007AFF)" : tone ? TINT[tone].label : "#8E8E93";
+  // 克制配色：标题统一中性灰，色彩只留给状态
+  void tone;
+  void onHero;
+  const color = "#8E8E93";
   return (
     <div className={cx("flex items-center justify-between gap-3", className)}>
       <span className="truncate text-[13px] font-semibold" style={{ color }}>
@@ -439,7 +443,9 @@ export function Badge({
   className?: string;
   children: React.ReactNode;
 }) {
-  const t = TINT[tone];
+  // 克制配色：徽章只保留 蓝/绿/橙/红/灰 五种语义色，紫/金归为灰
+  const tn: Tone = tone === "purple" || tone === "gold" ? "gray" : tone;
+  const t = TINT[tn];
   const solidColor: Record<Tone, string> = {
     blue: IOS.blue,
     green: IOS.green,
@@ -451,8 +457,8 @@ export function Badge({
   };
   return (
     <span
-      className={cx("inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold", className)}
-      style={solid ? { background: solidColor[tone], color: "#fff" } : { background: t.bg, color: t.label }}
+      className={cx("kh-keep inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] font-bold", className)}
+      style={solid ? { background: solidColor[tn], color: "#fff" } : { background: t.bg, color: t.label }}
     >
       {children}
     </span>
@@ -476,7 +482,10 @@ export function Progress({
   const pct = Math.max(0, Math.min(1, Number.isFinite(value) ? value : 0)) * 100;
   return (
     <div className={cx("overflow-hidden rounded-full", className)} style={{ background: track, height }}>
-      <div className="h-full rounded-full" style={{ width: `${pct}%`, background: color }} />
+      <div
+        className="h-full rounded-full"
+        style={{ width: `${pct}%`, background: color === IOS.red || color === "#FF3B30" ? IOS.red : IOS.blue }}
+      />
     </div>
   );
 }
@@ -543,7 +552,7 @@ export function EmptyState({
 /* 头像                                                                */
 /* ------------------------------------------------------------------ */
 
-const FALLBACK_BG = ["#FF9500", "#5856D6", "#34C759", "#FF2D55", "#007AFF", "#AF52DE", "#5AC8FA"];
+const FALLBACK_BG = ["#E9EEF5"];
 
 function hashName(s: string) {
   let h = 0;
@@ -599,7 +608,7 @@ export function RoleAvatar({
   return (
     <span
       title={label}
-      className={cx("inline-flex shrink-0 items-center justify-center font-bold text-white", className)}
+      className={cx("inline-flex shrink-0 items-center justify-center font-bold text-[#5B6B80]", className)}
       style={{ ...style, background: FALLBACK_BG[hashName(label) % FALLBACK_BG.length], fontSize: Math.round(size * 0.4) }}
     >
       {label.slice(0, 1)}

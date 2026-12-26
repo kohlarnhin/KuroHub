@@ -15,9 +15,8 @@ export function pityBarHex(pity: number, cap = 80): string {
 
 /** 出金抽数颜色：≤35 绿、≥65 红，其余黑 */
 export function pityInk(pity: number): string {
-  if (pity <= 35) return "#1F9D45";
-  if (pity >= 65) return IOS.red;
-  return "#000000";
+  if (pity >= 70) return IOS.red;
+  return "#1C1C1E";
 }
 
 export function shortFullMinute(ts: string): string {
@@ -65,10 +64,11 @@ export interface OutcomeMeta {
 
 /** 不歪 #FF9500 / 大保底 #5856D6 / 歪 #FF3B30 / 无 50:50 的池为「出金」 */
 export function outcomeMeta(outcome: string, has5050: boolean): OutcomeMeta {
-  if (has5050 && outcome === "up_won") return { label: "不歪", ring: IOS.orange, tone: "orange" };
-  if (has5050 && outcome === "up_guaranteed") return { label: "大保底", ring: IOS.purple, tone: "purple" };
-  if (has5050 && outcome === "off_banner") return { label: "歪了", ring: IOS.red, tone: "red" };
-  return { label: "出金", ring: "#C9902E", tone: "gold" };
+  // 克制配色：只有「歪了」用红色，其余中性
+  if (has5050 && outcome === "up_won") return { label: "不歪", ring: "#E3E8F0", tone: "gray" };
+  if (has5050 && outcome === "up_guaranteed") return { label: "大保底", ring: "#E3E8F0", tone: "blue" };
+  if (has5050 && outcome === "off_banner") return { label: "歪了", ring: "#FFB4AD", tone: "red" };
+  return { label: "出金", ring: "#E3E8F0", tone: "gray" };
 }
 
 export function OutcomeTag({ outcome, has5050 }: { outcome: string; has5050: boolean }) {

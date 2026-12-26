@@ -67,7 +67,7 @@ export default function BannerListCard({ banners, nowUnix }: BannerListCardProps
               >
                 <div className="p-[5px]">
                   {lead ? (
-                    <RoleAvatar name={lead} size={46} ring={cat.ring} />
+                    <RoleAvatar name={lead} size={46} ring="#E3E8F0" />
                   ) : (
                     <SquareIcon url={b.icon_urls?.[0]} name={b.title} size={46} />
                   )}

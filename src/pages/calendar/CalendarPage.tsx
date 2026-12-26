@@ -91,7 +91,7 @@ function CycleWidget({
   onOpenCalibrate?: () => void;
 }) {
   const tone = CYCLE_TONE[cycle.id] ?? "gray";
-  const t = TINT[tone];
+  const t = { ...TINT[tone], label: "#8E8E93", ink: "#1C1C1E" };
   const diff = Math.max(0, cycle.end_unix - nowUnix);
   const days = Math.floor(diff / 86400);
   const hours = Math.floor((diff % 86400) / 3600);

@@ -19,9 +19,8 @@ interface GachaOverviewGridProps {
 function barColor(lo: number, hi: number, isPeak: boolean): string {
   if (isPeak) return IOS.blue;
   const mid = (lo + hi) / 2;
-  if (mid <= 35) return "#9BE3AE";
-  if (mid >= 65) return "#FFB3AD";
-  return "#B9D6FF";
+  void mid;
+  return "#CFE0F8";
 }
 
 /** 右上三张小组件：累计唤取 / 五星 / 出金分布 */
