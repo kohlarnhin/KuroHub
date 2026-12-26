@@ -367,7 +367,7 @@ export default function App() {
             )}
 
             {wuwaNav === "multi_channel" && multiChannelEnabled && (
-              <div className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col gap-3">
+              <div className="mx-auto flex h-full min-h-0 w-full max-w-[1480px] flex-col gap-3">
                 {wuwaStatusBannerNode}
                 <div className="min-h-0 flex-1">
                   <MultiChannelPage
@@ -394,7 +394,7 @@ export default function App() {
             )}
 
             {isWuwaSettingsGroup && (
-              <div className="kh-subpage-scope mx-auto w-full max-w-[1320px] space-y-4 pb-4">
+              <div className="kh-subpage-scope mx-auto w-full max-w-[1480px] space-y-4 pb-4">
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
                   <div className="inline-flex items-center rounded-full bg-[#E3ECF8] p-1 text-[13px]">
                     <button
@@ -493,7 +493,7 @@ export default function App() {
             )}
 
             {pgrNav === "pgr_settings" && ws.draft && (
-              <div className="kh-subpage-scope mx-auto w-full max-w-[1320px] space-y-4 pb-4">
+              <div className="kh-subpage-scope mx-auto w-full max-w-[1480px] space-y-4 pb-4">
                 <StatusBanners
                   volumeWarning={null}
                   blockingProcs={[]}

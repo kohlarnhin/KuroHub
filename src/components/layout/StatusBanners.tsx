@@ -23,7 +23,7 @@ export function SyncProgressBanner({
   onCancel: () => void;
 }) {
   return (
-    <div className="kh-widget mx-auto mb-3 w-full max-w-[1320px] rounded-[26px] bg-white px-5 py-3.5">
+    <div className="kh-widget mx-auto mb-3 w-full max-w-[1480px] rounded-[26px] bg-white px-5 py-3.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2 text-[14px] font-semibold text-black">
           <Loader2 className="h-4 w-4 shrink-0 animate-spin text-[#007AFF]" />

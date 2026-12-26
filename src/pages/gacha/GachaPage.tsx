@@ -276,7 +276,7 @@ export default function GachaPage({
   };
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col">
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1480px] flex-col">
       <GachaDetailHero
         analysis={analysis}
         busy={busy}

@@ -386,7 +386,7 @@ export default function PgrCalendarPage() {
       : 0;
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col">
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1480px] flex-col">
       <PageHeader
         sub="战双帕弥什 · 临期优先"
         title="周期与活动"

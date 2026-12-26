@@ -362,7 +362,7 @@ export default function CalendarPage() {
   const ver = data?.snapshot.version;
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col gap-3.5">
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1480px] flex-col gap-3.5">
       <PageHeader
         className="shrink-0 !pb-1"
         sub={

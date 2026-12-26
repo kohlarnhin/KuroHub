@@ -349,7 +349,7 @@ export default function PgrAccountsPage({
   };
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col">
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1480px] flex-col">
       <PageHeader
         sub="战双帕弥什"
         title="账号管理"

@@ -296,7 +296,7 @@ export default function AccountsPage({
   const todoCount = summary.fetchable.length + (counts.hidden > 0 ? 1 : 0);
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col pt-1">
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1480px] flex-col pt-1">
       <PageHeader
         className="shrink-0"
         sub={`${counts.active} 个账号 · ${counts.online} 个在线`}

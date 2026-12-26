@@ -81,7 +81,7 @@ export default function AboutPage({
 
   return (
     <div
-      className="kh-card-scroll mx-auto h-full min-h-0 w-full max-w-[1320px] overflow-y-auto pb-4"
+      className="kh-card-scroll mx-auto h-full min-h-0 w-full max-w-[1480px] overflow-y-auto pb-4"
     >
       <PageHeader
         

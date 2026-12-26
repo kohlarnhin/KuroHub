@@ -125,7 +125,7 @@ export default function EndgamePage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1320px] space-y-4">
+    <div className="mx-auto w-full max-w-[1480px] space-y-4">
       <PageHeader
         sub="深塔与海墟 28 天交错刷新 · 矩阵随公告同步"
         title="周期挑战"

@@ -185,7 +185,7 @@ export default function PgrHomePage({
     cardCmd?.alias?.trim() || cardCmd?.role_name || "待识别指挥官";
 
   return (
-    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col justify-between gap-4">
+    <div className="mx-auto flex h-full min-h-0 w-full max-w-[1480px] flex-col justify-between gap-4">
       {/* 1. 左侧欢迎区 + 启动卡（右侧让给版本立绘舞台） */}
       <section className="relative flex min-h-0 flex-1 flex-col justify-center">
         <div className="flex w-full max-w-[540px] flex-col gap-4">

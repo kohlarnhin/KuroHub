@@ -61,7 +61,7 @@ export default function MultiChannelPage({
 }: MultiChannelPageProps) {
   return (
     <div
-      className="kh-subpage-scope kh-card-scroll -mx-3 flex h-full w-[calc(100%+1.5rem)] max-w-[1344px] flex-col gap-4 overflow-y-auto px-3 pb-4 pt-1"
+      className="kh-subpage-scope kh-card-scroll -mx-3 flex h-full w-[calc(100%+1.5rem)] max-w-[1504px] flex-col gap-4 overflow-y-auto px-3 pb-4 pt-1"
     >
       <PageHeader
         className="shrink-0 !pb-1"

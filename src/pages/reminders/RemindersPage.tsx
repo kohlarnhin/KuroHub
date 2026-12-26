@@ -311,7 +311,7 @@ export default function RemindersPage() {
 
   return (
     <div
-      className="kh-card-scroll mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col gap-4 overflow-y-auto pb-2"
+      className="kh-card-scroll mx-auto flex h-full min-h-0 w-full max-w-[1480px] flex-col gap-4 overflow-y-auto pb-2"
     >
       <PageHeader
         className="shrink-0 !pb-1"

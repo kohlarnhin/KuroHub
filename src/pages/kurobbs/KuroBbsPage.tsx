@@ -353,7 +353,7 @@ export default function KuroBbsPage() {
   return (
     <div
       ref={rootRef}
-      className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col pt-1"
+      className="mx-auto flex h-full min-h-0 w-full max-w-[1480px] flex-col pt-1"
     >
       <PageHeader
         className="shrink-0"

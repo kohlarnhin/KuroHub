@@ -53,7 +53,7 @@ export default function LogsPage({ logs }: LogsPageProps) {
 
   return (
     <div
-      className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col"
+      className="mx-auto flex h-full min-h-0 w-full max-w-[1480px] flex-col"
     >
       <PageHeader
         className="shrink-0"

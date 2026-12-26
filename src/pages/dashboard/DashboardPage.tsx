@@ -241,7 +241,7 @@ export default function DashboardPage({
   return (
     <div
       ref={rootRef}
-      className="mx-auto flex h-full min-h-0 w-full max-w-[1320px] flex-col justify-between gap-4"
+      className="mx-auto flex h-full min-h-0 w-full max-w-[1480px] flex-col justify-between gap-4"
     >
       {/* ==================== 1. 左侧聚焦舞台（消息提示 + 欢迎区 + 紧凑启动区，右侧 100% 完整留给角色立绘） ==================== */}
       <section className="gsap-reveal relative flex min-h-0 flex-1 flex-col justify-center">

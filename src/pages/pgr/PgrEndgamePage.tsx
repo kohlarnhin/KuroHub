@@ -131,7 +131,7 @@ export default function PgrEndgamePage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[1320px] pb-4">
+    <div className="mx-auto w-full max-w-[1480px] pb-4">
       <PageHeader
         sub="战双帕弥什"
         title="周期挑战"
