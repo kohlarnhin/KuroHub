@@ -130,7 +130,7 @@ export default function GachaSharedBanners({
           }}
           rows={3}
           placeholder="https://aki-gm-resources.aki-game.com/aki/gacha/index.html#/record?svr_id=..."
-          className="kh-num mt-3 w-full select-text resize-none rounded-[18px] bg-[#F3F7FD] px-4 py-3 font-mono text-[12px] text-black outline-none placeholder:text-[#AEAEB2] focus:bg-[#E9F2FF]"
+          className="kh-num mt-3 w-full select-text resize-none rounded-[18px] bg-[#F6F8FC] px-4 py-3 font-mono text-[12px] text-black outline-none placeholder:text-[#AEAEB2] focus:bg-[#E9F2FF]"
         />
       </GachaModal>
     </>

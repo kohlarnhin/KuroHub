@@ -35,7 +35,7 @@ function ModeOption({
       aria-checked={active}
       onClick={onClick}
       className={`flex min-w-0 flex-col rounded-[18px] p-4 text-left transition-colors ${
-        active ? "bg-[#E9F2FF] ring-2 ring-[#007AFF]" : "bg-[#F3F7FD] hover:bg-[#EEF0F4]"
+        active ? "bg-[#E9F2FF] ring-2 ring-[#007AFF]" : "bg-[#F6F8FC] hover:bg-[#EEF0F4]"
       }`}
     >
       <div className="flex w-full items-center justify-between gap-2">

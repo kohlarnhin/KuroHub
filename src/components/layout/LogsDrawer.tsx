@@ -68,7 +68,7 @@ export default function LogsDrawer({ open, logs, onClose }: LogsDrawerProps) {
                 return (
                   <div
                     key={i}
-                    className="flex items-start gap-2.5 rounded-[14px] bg-[#F3F7FD] px-3.5 py-2.5 select-text"
+                    className="flex items-start gap-2.5 rounded-[14px] bg-[#F6F8FC] px-3.5 py-2.5 select-text"
                   >
                     <span
                       className="mt-[1px] shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold"

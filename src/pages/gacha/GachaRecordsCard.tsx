@@ -94,7 +94,7 @@ export default function GachaRecordsCard({ currentPool }: GachaRecordsCardProps)
                 return (
                   <div
                     key={`${s.name}-${s.time}-${idx}`}
-                    className="flex min-w-0 items-center gap-3 rounded-[18px] bg-[#F3F7FD] py-3 pl-3.5 pr-3"
+                    className="flex min-w-0 items-center gap-3 rounded-[18px] bg-[#F6F8FC] py-3 pl-3.5 pr-3"
                   >
                     <RoleAvatar id={s.resource_id} name={s.name} size={44} ring={m.ring} className="m-[5px]" />
                     <div className="min-w-0 flex-1">

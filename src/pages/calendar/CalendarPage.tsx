@@ -410,7 +410,7 @@ export default function CalendarPage() {
               type="date"
               value={calibDate}
               onChange={(e) => setCalibDate(e.target.value)}
-              className="kh-num rounded-full bg-[#F3F7FD] px-4 py-1.5 text-[13px] text-black outline-none focus:ring-2 focus:ring-[#007AFF]/30"
+              className="kh-num rounded-full bg-[#F6F8FC] px-4 py-1.5 text-[13px] text-black outline-none focus:ring-2 focus:ring-[#007AFF]/30"
             />
             <PillButton size="sm" onClick={() => handleSaveCalibrate(calibratingId)}>
               保存
