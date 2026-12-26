@@ -70,8 +70,8 @@ export default function StorageCleanPage({
           </div>
           <Progress
             value={volumeMetrics.usedPct / 100}
-            color="#FFFFFF"
-            track="rgba(255,255,255,0.28)"
+            color="#007AFF"
+            track="rgba(0,122,255,0.12)"
             height={8}
             className="mt-4"
           />

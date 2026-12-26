@@ -344,7 +344,6 @@ export default function KuroBbsPage() {
 
   const todayStats = useMemo(() => computeToday(accounts, today), [accounts, today]);
   const expired = accounts.filter((a) => a.token_invalid);
-  const logs = (state?.recent_logs ?? []).slice(0, 8);
 
   const openAdd = () => {
     setReloginAcc(null);
@@ -411,8 +410,8 @@ export default function KuroBbsPage() {
             <Progress
               className="mt-3"
               value={todayStats.total > 0 ? todayStats.done / todayStats.total : 0}
-              color="#fff"
-              track="rgba(255,255,255,.25)"
+              color="#34C759"
+              track="rgba(52,199,89,.16)"
             />
             <div className="mt-4 grid grid-cols-2 gap-2">
               <div className="rounded-[18px] bg-white/15 px-3.5 py-2.5">
@@ -469,38 +468,6 @@ export default function KuroBbsPage() {
             </TintWidget>
           )}
 
-          <Widget className="p-5">
-            <WidgetHeader label="最近签到" />
-            {logs.length === 0 ? (
-              <div className="mt-2 text-[13px] text-[#8E8E93]">暂无记录</div>
-            ) : (
-              <div className="mt-1.5">
-                {logs.map((l, i) => (
-                  <div
-                    key={`${l.time}-${i}`}
-                    className="flex items-start gap-2.5 border-b border-[#F0F0F3] py-2 last:border-0"
-                    title={l.message}
-                  >
-                    <span
-                      className="mt-[6px] h-2 w-2 shrink-0 rounded-full"
-                      style={{ background: LOG_COLOR[l.status] ?? IOS.gray }}
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="truncate text-[13px] font-semibold text-black">
-                          {l.account_label} · {l.target}
-                        </span>
-                        <span className="kh-num shrink-0 text-[11.5px] text-[#8E8E93]">
-                          {l.time.length >= 16 ? l.time.slice(5, 16) : l.time}
-                        </span>
-                      </div>
-                      <div className="truncate text-[12px] text-[#8E8E93]">{l.message}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Widget>
         </aside>
 
         {/* 右侧：账号卡片 */}

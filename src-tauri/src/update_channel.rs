@@ -2,8 +2,9 @@
 //!
 //! 版本规则：
 //! - 正式版：`1.0.3`
-//! - 预览版：`1.0.3-b1`、`1.0.3-b2` …… 预览版跟随它所基于的正式版号，排在该正式版之后、
-//!   下一个正式版之前：`1.0.3 < 1.0.3-b1 < 1.0.3-b2 < 1.0.4`
+//! - 预览版：在最新正式版的「下一个版本号」上迭代，例如最新正式版 1.0.3 时预览版为
+//!   `1.0.5-b1`、`1.0.5-b2` ……，最终发布正式版 `1.0.5`。
+//!   排序（标准语义化版本）：`1.0.3 < 1.0.5-b1 < 1.0.5-b2 < 1.0.5`
 //!
 //! 通道规则：
 //! - 预览开关关闭：只会更新到正式版
@@ -78,11 +79,13 @@ impl PartialOrd for AppVersion {
 
 impl Ord for AppVersion {
     fn cmp(&self, other: &Self) -> Ordering {
-        (self.major, self.minor, self.patch, self.beta).cmp(&(
+        // 预览版排在同号正式版之前：1.0.5-b1 < 1.0.5-b2 < 1.0.5
+        let rank = |b: u64| if b == 0 { u64::MAX } else { b };
+        (self.major, self.minor, self.patch, rank(self.beta)).cmp(&(
             other.major,
             other.minor,
             other.patch,
-            other.beta,
+            rank(other.beta),
         ))
     }
 }
@@ -203,9 +206,11 @@ mod tests {
     #[test]
     fn parse_and_order() {
         assert_eq!(v("v1.0.3"), v("1.0.3"));
-        assert!(v("1.0.3-b1") > v("1.0.3"));
-        assert!(v("1.0.3-b2") > v("1.0.3-b1"));
-        assert!(v("1.0.4") > v("1.0.3-b9"));
+        assert!(v("1.0.5-b1") < v("1.0.5"));
+        assert!(v("1.0.5-b1") > v("1.0.3"));
+        assert!(v("1.0.5-b2") > v("1.0.5-b1"));
+        assert!(v("1.0.5") > v("1.0.5-b9"));
+        assert!(v("1.0.6") > v("1.0.5-b9"));
         assert!(v("1.0.10") > v("1.0.9"));
         assert!(v("1.1.0") > v("1.0.99"));
         assert_eq!(v("1.0.3-beta2"), v("1.0.3-b2"));
@@ -220,8 +225,8 @@ mod tests {
     fn stable_channel_ignores_previews() {
         let rs = vec![
             rel("1.0.3", false, false),
-            rel("1.0.3-b1", true, false),
-            rel("1.0.3-b2", true, false),
+            rel("1.0.5-b1", true, false),
+            rel("1.0.5-b2", true, false),
         ];
         let s = select_update("1.0.2", false, &rs);
         assert_eq!(s.target.unwrap().version, v("1.0.3"));
@@ -233,23 +238,26 @@ mod tests {
     fn preview_channel_takes_newest_of_both() {
         let rs = vec![
             rel("1.0.3", false, false),
-            rel("1.0.3-b1", true, false),
-            rel("1.0.3-b2", true, false),
+            rel("1.0.5-b1", true, false),
+            rel("1.0.5-b2", true, false),
         ];
-        assert_eq!(select_update("1.0.2", true, &rs).target.unwrap().version, v("1.0.3-b2"));
-        assert_eq!(select_update("1.0.3", true, &rs).target.unwrap().version, v("1.0.3-b2"));
-        // 预览版之后出了正式版，预览用户也能升到正式版
+        assert_eq!(select_update("1.0.2", true, &rs).target.unwrap().version, v("1.0.5-b2"));
+        assert_eq!(select_update("1.0.3", true, &rs).target.unwrap().version, v("1.0.5-b2"));
+        assert_eq!(select_update("1.0.5-b1", true, &rs).target.unwrap().version, v("1.0.5-b2"));
+        // 预览版最终发布正式版，预览用户能升到正式版
         let mut rs2 = rs.clone();
         rs2.push(rel("1.0.5", false, false));
-        assert_eq!(select_update("1.0.3-b2", true, &rs2).target.unwrap().version, v("1.0.5"));
+        assert_eq!(select_update("1.0.5-b2", true, &rs2).target.unwrap().version, v("1.0.5"));
+        assert_eq!(select_update("1.0.5-b2", false, &rs2).target.unwrap().version, v("1.0.5"));
     }
 
     #[test]
     fn preview_user_with_switch_off_never_downgrades() {
-        let rs = vec![rel("1.0.3", false, false), rel("1.0.3-b2", true, false)];
-        assert!(select_update("1.0.3-b2", false, &rs).target.is_none());
-        let rs2 = vec![rel("1.0.3", false, false), rel("1.0.4", false, false)];
-        assert_eq!(select_update("1.0.3-b2", false, &rs2).target.unwrap().version, v("1.0.4"));
+        let rs = vec![rel("1.0.3", false, false), rel("1.0.5-b2", true, false)];
+        // 关掉开关：1.0.3 正式版比 1.0.5-b2 低，不会降级
+        assert!(select_update("1.0.5-b2", false, &rs).target.is_none());
+        let rs2 = vec![rel("1.0.3", false, false), rel("1.0.5", false, false)];
+        assert_eq!(select_update("1.0.5-b2", false, &rs2).target.unwrap().version, v("1.0.5"));
     }
 
     #[test]

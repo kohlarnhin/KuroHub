@@ -97,7 +97,7 @@ function RewardBadges({
             className="kh-num whitespace-nowrap rounded-full px-2 py-0.5 font-semibold"
             style={
               onHero
-                ? { background: "rgba(255,255,255,.2)", color: "#fff" }
+                ? { background: "rgba(255,255,255,.8)", color: "#007AFF" }
                 : { background: RES[x.k].bg, color: RES[x.k].color }
             }
           >
@@ -382,19 +382,19 @@ export default function VersionResourcesModal({
                     type="button"
                     onClick={() => setTier(card.id)}
                     className={`flex min-w-0 flex-col rounded-[22px] p-4 text-left transition-colors ${
-                      selected ? "text-white" : "bg-white text-black hover:bg-[#FAFAFC]"
+                      selected ? "text-black" : "bg-white text-black hover:bg-[#FAFAFC]"
                     }`}
-                    style={selected ? { background: "linear-gradient(160deg,#3B8BFF 0%,#1556D6 100%)" } : undefined}
+                    style={selected ? { background: "linear-gradient(155deg,#E2EDFF 0%,#F3F7FF 62%,#FFFFFF 100%)", boxShadow: "inset 0 0 0 2px #007AFF" } : undefined}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className={`truncate text-[13px] font-semibold ${selected ? "text-white/85" : "text-[#8E8E93]"}`}>
+                      <span className={`truncate text-[13px] font-semibold ${selected ? "text-[#007AFF]" : "text-[#8E8E93]"}`}>
                         {card.title}
                       </span>
                       <span
                         className="kh-num shrink-0 rounded-full px-2 py-0.5 text-[11px] font-bold"
                         style={
                           selected
-                            ? { background: "rgba(255,255,255,.2)", color: "#fff" }
+                            ? { background: "rgba(255,255,255,.8)", color: "#007AFF" }
                             : { background: TINT.gray.bg, color: "#3A3A3C" }
                         }
                       >
@@ -405,7 +405,7 @@ export default function VersionResourcesModal({
                       <span className="kh-num text-[34px] font-extrabold leading-none">
                         {fmtPulls(card.totals.limited_char_pulls)}
                       </span>
-                      <span className={`text-[12px] font-semibold ${selected ? "text-white/75" : "text-[#8E8E93]"}`}>
+                      <span className={`text-[12px] font-semibold ${selected ? "text-[#5B6B80]" : "text-[#8E8E93]"}`}>
                         限定角色抽
                       </span>
                     </div>
@@ -420,7 +420,7 @@ export default function VersionResourcesModal({
                       />
                     </div>
                     <div
-                      className={`kh-num mt-2.5 truncate text-[11.5px] ${selected ? "text-white/75" : "text-[#8E8E93]"}`}
+                      className={`kh-num mt-2.5 truncate text-[11.5px] ${selected ? "text-[#5B6B80]" : "text-[#8E8E93]"}`}
                       title={card.subline}
                     >
                       {card.subline}

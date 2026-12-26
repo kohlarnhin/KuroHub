@@ -32,17 +32,17 @@ export default function GachaOverviewGrid({ analysis, histogramData: h }: GachaO
   const gold = TINT.gold;
 
   return (
-    <div className="grid min-h-0 grid-cols-3 gap-4">
+    <div className="grid min-h-0 grid-cols-2 gap-4">
       {/* 累计唤取 */}
-      <Widget className="flex min-w-0 flex-col justify-between">
+      <Widget className="flex min-w-0 flex-col justify-between !p-5">
         <WidgetHeader label="累计唤取" right={analysis.luck_rank || undefined} />
         <div className="mt-3">
-          <BigNumber value={analysis.total_pulls.toLocaleString()} unit="抽" size={40} />
+          <BigNumber value={analysis.total_pulls.toLocaleString()} unit="抽" size={34} />
           <div className="kh-num mt-2 truncate text-[13px] text-[#8E8E93]">
             约 {analysis.total_astrite.toLocaleString()} 星声
           </div>
         </div>
-        <div className="mt-4 grid grid-cols-2 gap-2">
+        <div className="mt-3 grid grid-cols-2 gap-2">
           <div className="rounded-[18px] bg-[#F5F6F9] px-3 py-2.5">
             <div className="text-[12px] text-[#8E8E93]">平均出金</div>
             <div className="kh-num mt-0.5 text-[18px] font-bold leading-tight">
@@ -59,7 +59,7 @@ export default function GachaOverviewGrid({ analysis, histogramData: h }: GachaO
       </Widget>
 
       {/* 五星（金色色卡） */}
-      <TintWidget tone="gold" className="flex min-w-0 flex-col justify-between">
+      <TintWidget tone="gold" className="flex min-w-0 flex-col justify-between !p-5">
         <WidgetHeader
           tone="gold"
           label="五星"
@@ -70,12 +70,12 @@ export default function GachaOverviewGrid({ analysis, histogramData: h }: GachaO
           }
         />
         <div className="mt-3">
-          <BigNumber value={analysis.total_five_stars} unit="金" size={40} color={gold.ink} />
+          <BigNumber value={analysis.total_five_stars} unit="金" size={34} color={gold.ink} />
           <div className="kh-num mt-2 truncate text-[13px]" style={{ color: gold.label }}>
             UP {upFive} · 常驻 {stdFive}
           </div>
         </div>
-        <div className="mt-4 flex h-[52px] items-center pl-1">
+        <div className="mt-3 flex h-[46px] items-center pl-1">
           {recent.length === 0 ? (
             <span className="text-[13px]" style={{ color: gold.label }}>
               暂无五星
@@ -91,7 +91,7 @@ export default function GachaOverviewGrid({ analysis, histogramData: h }: GachaO
                 <RoleAvatar
                   id={f.resource_id}
                   name={f.name}
-                  size={44}
+                  size={40}
                   className="block"
                 />
               </div>
@@ -101,13 +101,13 @@ export default function GachaOverviewGrid({ analysis, histogramData: h }: GachaO
       </TintWidget>
 
       {/* 出金分布 */}
-      <Widget className="flex min-w-0 flex-col justify-between">
+      <Widget className="col-span-2 flex min-w-0 flex-col justify-between !p-5">
         <WidgetHeader
           label="出金分布"
           right={h.totalCount > 0 ? (h.fromPool ? `本池 ${h.totalCount} 金` : `全部 ${h.totalCount} 金`) : undefined}
         />
         <div className="mt-3">
-          <div className="flex h-[78px] items-end gap-[5px]">
+          <div className="flex h-[56px] items-end gap-[6px]">
             {h.buckets.map((b, idx) => {
               const isPeak = idx === h.peakIdx && b.count > 0;
               const pct = b.count > 0 ? Math.max(14, Math.round((b.count / h.maxCount) * 100)) : 0;
@@ -135,7 +135,7 @@ export default function GachaOverviewGrid({ analysis, histogramData: h }: GachaO
             <span>{h.cap}</span>
           </div>
         </div>
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="mt-2.5 grid grid-cols-3 gap-2">
           {[
             { k: "最欧", v: h.minPity > 0 ? h.minPity : "--", c: h.minPity > 0 ? pityInk(h.minPity) : "#000" },
             { k: "最非", v: h.maxPity > 0 ? h.maxPity : "--", c: h.maxPity > 0 ? pityInk(h.maxPity) : "#000" },

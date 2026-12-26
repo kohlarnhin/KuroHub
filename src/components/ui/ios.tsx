@@ -12,14 +12,29 @@ import { useRoleAvatars } from "../../hooks/useRoleAvatars";
 
 export type Tone = "blue" | "green" | "purple" | "orange" | "red" | "gold" | "gray";
 
+/**
+ * 主卡：浅色柔和渐变（用户要求不要纯色卡片，太刺眼）
+ * 文字为深色，强调色用于数字/进度
+ */
 const HERO_BG: Record<Tone, string> = {
-  blue: "linear-gradient(160deg,#3B8BFF 0%,#1556D6 100%)",
-  green: "linear-gradient(160deg,#34C759 0%,#1F9D45 100%)",
-  purple: "linear-gradient(160deg,#5E5CE6 0%,#3634A3 100%)",
-  orange: "linear-gradient(160deg,#FFA53A 0%,#E07A00 100%)",
-  red: "linear-gradient(160deg,#FF5E57 0%,#D7372B 100%)",
-  gold: "linear-gradient(160deg,#F2C14E 0%,#C9902E 100%)",
-  gray: "linear-gradient(160deg,#8E8E93 0%,#5E5E63 100%)",
+  blue: "linear-gradient(155deg,#E2EDFF 0%,#F3F7FF 62%,#FFFFFF 100%)",
+  green: "linear-gradient(155deg,#DFF5E6 0%,#F1FAF4 62%,#FFFFFF 100%)",
+  purple: "linear-gradient(155deg,#E9E8FF 0%,#F4F3FF 62%,#FFFFFF 100%)",
+  orange: "linear-gradient(155deg,#FFEBD3 0%,#FFF6EA 62%,#FFFFFF 100%)",
+  red: "linear-gradient(155deg,#FFE3DF 0%,#FFF3F1 62%,#FFFFFF 100%)",
+  gold: "linear-gradient(155deg,#FFEFC8 0%,#FFF8E6 62%,#FFFFFF 100%)",
+  gray: "linear-gradient(155deg,#ECECF1 0%,#F6F6F9 62%,#FFFFFF 100%)",
+};
+
+/** 主卡强调色 */
+export const HERO_ACCENT: Record<Tone, string> = {
+  blue: "#007AFF",
+  green: "#1F9D45",
+  purple: "#5856D6",
+  orange: "#D97706",
+  red: "#D7372B",
+  gold: "#B7791F",
+  gray: "#636366",
 };
 
 /** 色卡：浅底 + 同色系标题/数字 */
@@ -95,7 +110,7 @@ export function Widget({ className, children, ...rest }: DivProps) {
   );
 }
 
-/** 彩色主卡（白字） */
+/** 主卡（浅色柔和渐变 + 深色文字，强调色见 HERO_ACCENT） */
 export function HeroWidget({
   tone = "blue",
   className,
@@ -105,8 +120,9 @@ export function HeroWidget({
 }: DivProps & { tone?: Tone }) {
   return (
     <div
-      className={cx("kh-widget rounded-[26px] p-6 text-white", className)}
-      style={{ background: HERO_BG[tone], ...style }}
+      className={cx("kh-widget kh-hero rounded-[26px] p-6 text-[#0F1F38]", className)}
+      style={{ background: HERO_BG[tone], ["--hero-accent" as any]: HERO_ACCENT[tone], ...style }}
+      data-tone={tone}
       {...rest}
     >
       {children}
@@ -156,7 +172,7 @@ export function WidgetHeader({
   onHero?: boolean;
   className?: string;
 }) {
-  const color = onHero ? "rgba(255,255,255,.85)" : tone ? TINT[tone].label : "#8E8E93";
+  const color = onHero ? "var(--hero-accent, #007AFF)" : tone ? TINT[tone].label : "#8E8E93";
   return (
     <div className={cx("flex items-center justify-between gap-3", className)}>
       <span className="truncate text-[13px] font-semibold" style={{ color }}>
@@ -287,7 +303,7 @@ const BTN: Record<BtnVariant, string> = {
   tinted: "bg-[#E9F2FF] text-[#007AFF] hover:bg-[#DCEBFF]",
   plain: "bg-[#F2F2F7] text-[#1C1C1E] hover:bg-[#E8E8ED]",
   danger: "bg-[#FFF0EE] text-[#D7372B] hover:bg-[#FFE3DF]",
-  white: "bg-white/20 text-white hover:bg-white/30",
+  white: "bg-white/80 text-[var(--hero-accent,#007AFF)] hover:bg-white",
 };
 
 /** 胶囊按钮（无位移动画） */

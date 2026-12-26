@@ -437,8 +437,8 @@ export default function PgrCalendarPage() {
                 className="mt-2.5"
                 value={verRatio}
                 height={5}
-                color="#FFFFFF"
-                track="rgba(255,255,255,0.25)"
+                color="#5856D6"
+                track="rgba(88,86,214,0.14)"
               />
               <div className="kh-num mt-2 flex justify-between text-[12px] text-white/75">
                 <span>{shortDateOnly(data.snapshot.version_start).replace(/^\d{4}-/, "") || "--"}</span>
@@ -553,10 +553,6 @@ export default function PgrCalendarPage() {
                         ended ? "opacity-50" : ""
                       }`}
                     >
-                      <span
-                        className="h-9 w-1 shrink-0 rounded-full"
-                        style={{ background: color }}
-                      />
                       <div className="min-w-0 flex-1">
                         <div className="truncate text-[14px] font-semibold text-black">
                           {ev.title}

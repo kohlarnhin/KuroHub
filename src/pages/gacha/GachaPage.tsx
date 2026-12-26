@@ -339,16 +339,13 @@ export default function GachaPage({
 
         {analysis && activePool ? (
           <section className="grid min-h-0 flex-1 grid-cols-12 gap-4">
-            <div className="col-span-4 min-h-0">
+            {/* 左：水位与统计；右：出金记录独占整列 */}
+            <div className="kh-card-scroll col-span-5 flex min-h-0 flex-col gap-4 overflow-y-auto">
               <GachaSidebar currentPool={activePool} analysis={analysis} />
+              <GachaOverviewGrid analysis={analysis} histogramData={histogram} />
             </div>
-            <div className="col-span-8 flex min-h-0 flex-col gap-4">
-              <div className="shrink-0">
-                <GachaOverviewGrid analysis={analysis} histogramData={histogram} />
-              </div>
-              <div className="min-h-0 flex-1">
-                <GachaRecordsCard currentPool={activePool} />
-              </div>
+            <div className="col-span-7 min-h-0">
+              <GachaRecordsCard currentPool={activePool} />
             </div>
           </section>
         ) : (

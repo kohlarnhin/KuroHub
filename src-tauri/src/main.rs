@@ -156,6 +156,30 @@ fn main() {
                             }
                         }
                     }
+                    // 库街区登录失效：每天提醒一次（系统通知 + 应用内弹窗）
+                    if let Ok(Some(names)) =
+                        tokio::task::spawn_blocking(kurobbs::take_offline_notice_today).await
+                    {
+                        let title = "库街区登录已失效".to_string();
+                        let body = format!(
+                            "{} 需要重新登录，否则无法自动签到",
+                            names.join("、")
+                        );
+                        let (t2, b2) = (title.clone(), body.clone());
+                        let _ = tokio::task::spawn_blocking(move || {
+                            pgr_reminders::send_windows_toast(&t2, &b2)
+                        })
+                        .await;
+                        let _ = app_handle_bbs.emit(
+                            "pgr-reminder-fired",
+                            &pgr_reminders::PgrReminderFiredPayload {
+                                kind: "kurobbs_offline".to_string(),
+                                title,
+                                body,
+                                time: chrono::Local::now().format("%H:%M").to_string(),
+                            },
+                        );
+                    }
                     tokio::time::sleep(std::time::Duration::from_secs(1800)).await;
                 }
             });

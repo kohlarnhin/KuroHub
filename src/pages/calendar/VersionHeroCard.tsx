@@ -43,7 +43,7 @@ export default function VersionHeroCard({ version, nowUnix }: VersionHeroCardPro
         <span className="kh-num mb-1 text-[13px] font-semibold text-white/75">{remainHours} 时后结束</span>
       </div>
 
-      <Progress value={elapsed / total} color="#fff" track="rgba(255,255,255,.25)" height={6} className="mt-3" />
+      <Progress value={elapsed / total} color="#5856D6" track="rgba(88,86,214,.14)" height={6} className="mt-3" />
 
       <div className="mt-auto grid grid-cols-2 gap-2 pt-3">
         <div className="rounded-[14px] bg-white/15 px-3 py-2">

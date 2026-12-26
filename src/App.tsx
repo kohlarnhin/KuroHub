@@ -600,7 +600,12 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => {
+                  const isBbs = reminderToast.kind === "kurobbs_offline";
                   setReminderToast(null);
+                  if (isBbs) {
+                    handleOpenKuroBbs();
+                    return;
+                  }
                   setKuroBbsActive(false);
                   setRemindersActive(false);
                   setAboutActive(false);
@@ -609,7 +614,7 @@ export default function App() {
                 }}
                 className="rounded-full bg-[#E9F2FF] px-3.5 py-1.5 text-[12px] font-semibold text-[#007AFF] transition-colors hover:bg-[#DCEBFF]"
               >
-                查看周期
+                {reminderToast.kind === "kurobbs_offline" ? "去重登" : "查看周期"}
               </button>
             </div>
           </div>

@@ -308,7 +308,6 @@ export default function RemindersPage() {
     return "--";
   }, [status]);
 
-  const recentLogs = status?.recent_logs || [];
 
   return (
     <div
@@ -444,9 +443,9 @@ export default function RemindersPage() {
         />
       </section>
 
-      {/* 第三行：今日队列 + 提醒记录 */}
+      {/* 第三行：今日提醒队列 */}
       <section className="grid min-h-[260px] flex-1 grid-cols-1 gap-4 lg:grid-cols-12">
-        <Widget className="flex min-h-0 flex-col !p-5 lg:col-span-5">
+        <Widget className="flex min-h-0 flex-col !p-5 lg:col-span-12">
           <WidgetHeader label="今日提醒队列" right={`${todaySlots.length} 项`} />
           {todaySlots.length === 0 ? (
             <EmptyState
@@ -495,31 +494,6 @@ export default function RemindersPage() {
           )}
         </Widget>
 
-        <Widget className="flex min-h-0 flex-col !p-5 lg:col-span-7">
-          <WidgetHeader label="最近提醒记录" right={`${recentLogs.length} 条`} />
-          {recentLogs.length === 0 ? (
-            <EmptyState
-              className="flex-1"
-              title="暂无提醒记录"
-              hint="点右上角「测试提醒」预览通知效果"
-            />
-          ) : (
-            <div className="kh-card-scroll mt-3 min-h-0 flex-1 space-y-2 overflow-y-auto pr-1">
-              {recentLogs.map((log, idx) => (
-                <Tile key={`${log.time}-${idx}`} className="!py-2.5">
-                  <div className="flex items-center gap-2">
-                    {logKindBadge(log.kind)}
-                    <span className="min-w-0 flex-1 truncate text-[14px] font-semibold text-black">
-                      {log.title}
-                    </span>
-                    <span className="kh-num shrink-0 text-[12px] text-[#8E8E93]">{log.time}</span>
-                  </div>
-                  <p className="mt-1 text-[12.5px] leading-relaxed text-[#6B6B70]">{log.body}</p>
-                </Tile>
-              ))}
-            </div>
-          )}
-        </Widget>
       </section>
     </div>
   );

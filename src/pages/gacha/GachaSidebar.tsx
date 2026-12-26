@@ -74,62 +74,61 @@ export default function GachaSidebar({ currentPool, analysis }: GachaSidebarProp
       : `${cap} 抽内必出`;
 
   return (
-    <HeroWidget tone="blue" className="flex h-full min-h-0 flex-col">
-      <WidgetHeader
-        onHero
-        label="当前水位"
-        right={<span className="kh-num text-white/85">本池 {currentPool.total_pulls} 抽</span>}
-      />
-
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5 py-3">
-        <div className="relative h-[240px] w-[240px] shrink-0">
-          <svg className="h-full w-full -rotate-90" viewBox="0 0 240 240">
-            <Ring r={106} stroke={16} value={pity / cap} track="rgba(255,255,255,.18)" color="#FFFFFF" />
-            <Ring
-              r={80}
-              stroke={12}
-              value={hasRate ? rate / 100 : 0}
-              track="rgba(255,255,255,.14)"
-              color="#FFD60A"
-            />
-          </svg>
-          <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-[13px] font-semibold text-white/75">已垫</span>
-            <span className="kh-num text-[64px] font-extrabold leading-none">{pity}</span>
-            <span className="kh-num mt-1 text-[13px] font-semibold text-white/75">/ {cap} 抽</span>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-center gap-5 text-[12px] font-semibold text-white/85">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-white" />
-          外圈 距保底
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#FFD60A]" />
-          内圈 {usePoolRate ? "本池不歪" : "不歪率"}
-          <span className="kh-num">{hasRate ? `${Math.round(rate)}%` : "--"}</span>
-        </span>
+    <HeroWidget tone="blue" className="flex shrink-0 items-center gap-5 !p-5">
+      {/* 双环：外圈距保底、内圈不歪率 */}
+      <div className="relative h-[176px] w-[176px] shrink-0">
+        <svg className="h-full w-full -rotate-90" viewBox="0 0 240 240">
+          <Ring r={106} stroke={18} value={pity / cap} track="rgba(0,122,255,.10)" color="#007AFF" />
+          <Ring
+            r={78}
+            stroke={14}
+            value={hasRate ? rate / 100 : 0}
+            track="rgba(245,184,0,.16)"
+            color="#F5B800"
+          />
+        </svg>
+        <div className="absolute inset-0 flex flex-col items-center justify-center">
+          <span className="text-[12px] font-semibold text-[#5B6B80]">已垫</span>
+          <span className="kh-num text-[48px] font-extrabold leading-none text-[#007AFF]">{pity}</span>
+          <span className="kh-num mt-0.5 text-[12px] font-semibold text-[#5B6B80]">/ {cap} 抽</span>
         </div>
       </div>
 
-      <div className="grid shrink-0 grid-cols-2 gap-2.5">
-        <div className="rounded-[18px] bg-white/[0.16] p-3.5">
-          <div className="text-[12px] font-semibold text-white/75">距保底</div>
-          <div className="kh-num mt-1 text-[26px] font-extrabold leading-none">
-            {left}
-            <span className="ml-1 text-[13px] font-semibold text-white/70">抽</span>
+      <div className="flex min-w-0 flex-1 flex-col gap-3">
+        <WidgetHeader
+          onHero
+          label="当前水位"
+          right={<span className="kh-num text-[#5B6B80]">本池 {currentPool.total_pulls} 抽</span>}
+        />
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="min-w-0 rounded-[18px] bg-white/[0.72] p-3">
+            <div className="text-[12px] font-semibold text-[#5B6B80]">距保底</div>
+            <div className="kh-num mt-1 text-[24px] font-extrabold leading-none text-[#0F1F38]">
+              {left}
+              <span className="ml-1 text-[12px] font-semibold text-[#5B6B80]">抽</span>
+            </div>
+            <div className="kh-num mt-1.5 truncate text-[12px] text-[#5B6B80]">
+              四星 {currentPool.current_four_pity}/10
+            </div>
           </div>
-          <div className="kh-num mt-1.5 truncate text-[12px] text-white/70">
-            四星 {currentPool.current_four_pity}/10
+          <div className="min-w-0 rounded-[18px] bg-white/[0.72] p-3">
+            <div className="text-[12px] font-semibold text-[#5B6B80]">下一金</div>
+            <div className="mt-1 truncate text-[20px] font-extrabold leading-[24px] text-[#0F1F38]">{nextLabel}</div>
+            <div className="kh-num mt-1.5 truncate text-[12px] text-[#5B6B80]">
+              {hasRate && usePoolRate ? `${nextHint} · 中 ${rateWon}/${rateTotal}` : nextHint}
+            </div>
           </div>
         </div>
-        <div className="rounded-[18px] bg-white/[0.16] p-3.5">
-          <div className="text-[12px] font-semibold text-white/75">下一金</div>
-          <div className="mt-1 text-[22px] font-extrabold leading-[26px]">{nextLabel}</div>
-          <div className="kh-num mt-1.5 truncate text-[12px] text-white/70">
-            {hasRate && usePoolRate ? `${nextHint} · 中 ${rateWon}/${rateTotal}` : nextHint}
-          </div>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] font-semibold text-[#5B6B80]">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#007AFF]" />
+            外圈 距保底
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-2 w-2 rounded-full bg-[#F5B800]" />
+            内圈 {usePoolRate ? "本池不歪" : "不歪率"}
+            <span className="kh-num">{hasRate ? `${Math.round(rate)}%` : "--"}</span>
+          </span>
         </div>
       </div>
     </HeroWidget>

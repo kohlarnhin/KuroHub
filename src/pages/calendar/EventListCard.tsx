@@ -70,14 +70,10 @@ export default function EventListCard({ events, nowUnix, onSelectEvent }: EventL
                 key={ev.id}
                 type={clickable ? "button" : undefined}
                 onClick={clickable ? () => onSelectEvent(ev) : undefined}
-                className={`relative flex w-full items-center gap-3.5 overflow-hidden rounded-[18px] bg-[#F5F6F9] py-3 pl-4 pr-3 text-left ${
+                className={`relative flex w-full items-center gap-3.5 overflow-hidden rounded-[18px] bg-[#F5F6F9] px-3 py-3 text-left ${
                   clickable ? "transition-colors hover:bg-[#EEF0F4]" : ""
                 } ${ended ? "opacity-50" : ""}`}
               >
-                <span
-                  className="absolute bottom-3 left-0 top-3 w-[4px] rounded-r-full"
-                  style={{ background: cat.color }}
-                />
                 {role ? (
                   <RoleAvatar name={role} size={44} />
                 ) : (

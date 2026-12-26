@@ -2004,3 +2004,33 @@ pub async fn fetch_role_detail_on_demand(
         warnings,
     })
 }
+
+
+/// 库街区离线（登录失效）提醒：每天最多提醒一次，返回需要重新登录的账号名
+pub fn take_offline_notice_today() -> Option<Vec<String>> {
+    let st = load_kurobbs_state();
+    let names: Vec<String> = st
+        .accounts
+        .iter()
+        .filter(|a| a.token_invalid)
+        .map(|a| {
+            if !a.user_name.trim().is_empty() {
+                a.user_name.trim().to_string()
+            } else if !a.mobile_masked.trim().is_empty() {
+                a.mobile_masked.trim().to_string()
+            } else {
+                a.user_id.clone()
+            }
+        })
+        .collect();
+    if names.is_empty() {
+        return None;
+    }
+    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let last = db_get_json::<String>("kurobbs", "offline_notice_date").unwrap_or_default();
+    if last == today {
+        return None;
+    }
+    let _ = db_set_json("kurobbs", "offline_notice_date", &today);
+    Some(names)
+}
