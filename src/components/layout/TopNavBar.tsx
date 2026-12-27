@@ -239,7 +239,7 @@ export default function TopNavBar({
       <header
         data-tauri-drag-region
         onMouseDown={handleHeaderMouseDown}
-        className="relative z-20 flex h-[58px] shrink-0 items-center justify-between pl-7 pr-3.5"
+        className="relative z-20 flex h-[64px] shrink-0 items-center justify-between pl-7 pr-3.5"
       >
         {/* 左侧：Logo + 双游切换 */}
         <div className="flex shrink-0 items-center gap-4">
@@ -263,6 +263,41 @@ export default function TopNavBar({
             {gameBtn("pgr", "战双帕弥什")}
           </div>
         </div>
+
+        {/* 顶部 Dock：当前页显示图标+名称，其余只显示图标 */}
+        <nav
+          data-no-drag
+          className="kh-dock absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 rounded-[20px] p-1.5"
+        >
+          {dockItems.map((item) => {
+            const Icon = NAV_ICONS[item.key] ?? LayoutGrid;
+            return (
+              <button
+                key={item.key}
+                data-nav-key={item.key}
+                type="button"
+                onClick={item.onClick}
+                title={item.title ?? item.label}
+                aria-label={item.label}
+                className={`relative flex h-[40px] shrink-0 items-center gap-2 whitespace-nowrap rounded-[14px] text-[13px] font-semibold transition-colors duration-200 ${
+                  item.active
+                    ? "bg-[#007AFF] px-4 text-white"
+                    : "w-[40px] justify-center text-[#5B6B80] hover:bg-[#EEF4FC] hover:text-[#1C1C1E]"
+                }`}
+              >
+                <Icon className="h-[18px] w-[18px] shrink-0 stroke-[1.9]" />
+                {item.active && <span>{item.label}</span>}
+                {item.dot && (
+                  <span
+                    className={`absolute right-[7px] top-[7px] h-2 w-2 rounded-full ring-2 ${
+                      item.active ? "ring-[#007AFF]" : "ring-white"
+                    } ${item.dot === "red" ? "bg-[#E5484D]" : item.active ? "bg-white" : "bg-[#007AFF]"}`}
+                  />
+                )}
+              </button>
+            );
+          })}
+        </nav>
 
         {/* 右侧：最小化 / 固定尺寸占位 / 关闭到托盘 */}
         <div className="flex w-[140px] shrink-0 items-center justify-end gap-1">
@@ -299,40 +334,6 @@ export default function TopNavBar({
         </div>
       </header>
 
-      {/* 底部悬浮 Dock：当前页显示图标+名称，其余只显示图标 */}
-      <nav
-        data-no-drag
-        className="kh-dock fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-[24px] p-2"
-      >
-        {dockItems.map((item) => {
-          const Icon = NAV_ICONS[item.key] ?? LayoutGrid;
-          return (
-            <button
-              key={item.key}
-              data-nav-key={item.key}
-              type="button"
-              onClick={item.onClick}
-              title={item.title ?? item.label}
-              aria-label={item.label}
-              className={`relative flex h-[46px] shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl text-[13px] font-semibold transition-colors duration-200 ${
-                item.active
-                  ? "bg-[#007AFF] px-[18px] text-white"
-                  : "w-[46px] justify-center text-[#5B6B80] hover:bg-[#EEF4FC] hover:text-[#1C1C1E]"
-              }`}
-            >
-              <Icon className="h-[19px] w-[19px] shrink-0 stroke-[1.9]" />
-              {item.active && <span>{item.label}</span>}
-              {item.dot && (
-                <span
-                  className={`absolute right-[9px] top-[9px] h-2 w-2 rounded-full ring-2 ${
-                    item.active ? "ring-[#007AFF]" : "ring-white"
-                  } ${item.dot === "red" ? "bg-[#E5484D]" : item.active ? "bg-white" : "bg-[#007AFF]"}`}
-                />
-              )}
-            </button>
-          );
-        })}
-      </nav>
     </>
   );
 }

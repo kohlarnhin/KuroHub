@@ -310,7 +310,7 @@ export default function App() {
       />
 
       <main
-        className={`relative z-10 flex min-h-0 flex-1 flex-col px-7 pb-[92px] pt-1 ${
+        className={`relative z-10 flex min-h-0 flex-1 flex-col px-7 pb-5 pt-1 ${
           isSingleScreenView ? "overflow-hidden" : "overflow-y-auto"
         }`}
       >
