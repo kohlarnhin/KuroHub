@@ -135,7 +135,7 @@ export function AvatarStack({
   names,
   size = 26,
   max = 3,
-  border = "#F6F8FC",
+  border = "#F3F7FD",
 }: {
   names: string[];
   size?: number;

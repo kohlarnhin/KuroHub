@@ -104,7 +104,7 @@ export default function PgrSettingsPage({
               onChangeDraft({ ...draft, custom_proxy: e.target.value })
             }
             placeholder="不填则跟随系统代理"
-            className="kh-num mt-3 w-full rounded-[14px] bg-[#F6F8FC] px-3.5 py-2.5 text-[13px] text-black outline-none ring-1 ring-transparent placeholder:text-[#AEAEB2] focus:ring-[#007AFF] select-text"
+            className="kh-num mt-3 w-full rounded-[14px] bg-[#F3F7FD] px-3.5 py-2.5 text-[13px] text-black outline-none ring-1 ring-transparent placeholder:text-[#AEAEB2] focus:ring-[#007AFF] select-text"
           />
           <div className="mt-3 flex justify-end">
             <PillButton

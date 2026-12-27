@@ -284,7 +284,7 @@ export default function KuroBbsLoginModal({
   };
 
   const fieldCls =
-    "mt-1.5 w-full rounded-[14px] bg-[#F6F8FC] px-4 py-2.5 text-[14px] text-black outline-none placeholder:text-[#AEAEB2] focus:ring-2 focus:ring-[#007AFF]/30 select-text";
+    "mt-1.5 w-full rounded-[14px] bg-[#F3F7FD] px-4 py-2.5 text-[14px] text-black outline-none placeholder:text-[#AEAEB2] focus:ring-2 focus:ring-[#007AFF]/30 select-text";
 
   return (
     <div

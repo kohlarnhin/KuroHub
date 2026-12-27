@@ -117,7 +117,7 @@ export default function EndgameCycleCard({
       </div>
 
       {isCalibOpen && (
-        <div className="mt-2.5 flex items-center gap-2 rounded-[18px] bg-[#F6F8FC] p-2.5">
+        <div className="mt-2.5 flex items-center gap-2 rounded-[18px] bg-[#F3F7FD] p-2.5">
           <input
             type="date"
             value={calibDate}

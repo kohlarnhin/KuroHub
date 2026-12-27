@@ -392,7 +392,7 @@ export default function UpdateCheckerCard({
             onChange={(e) => setMirrorPrefix(e.target.value)}
             disabled={updating}
             placeholder="例如 https://gh-proxy.com/"
-            className="h-9 w-full rounded-[12px] bg-[#F6F8FC] px-3.5 font-mono text-[12.5px] text-black outline-none ring-[#007AFF]/40 placeholder:font-sans placeholder:text-[#AEAEB2] focus:ring-2 disabled:opacity-50 select-text"
+            className="h-9 w-full rounded-[12px] bg-[#F3F7FD] px-3.5 font-mono text-[12.5px] text-black outline-none ring-[#007AFF]/40 placeholder:font-sans placeholder:text-[#AEAEB2] focus:ring-2 disabled:opacity-50 select-text"
           />
         </Row>
 

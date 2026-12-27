@@ -261,7 +261,7 @@ export default function VersionResourcesPage() {
               type="button"
               onClick={() => setSelectedVerCode(v.version_code)}
               className={`block w-full rounded-[14px] px-3 py-2.5 text-left transition-colors duration-150 ${
-                sel ? "bg-[#EEF4FC]" : "hover:bg-[#F6F8FC]"
+                sel ? "bg-[#EEF4FC]" : "hover:bg-[#F3F7FD]"
               }`}
             >
               <div className="flex items-center gap-1.5">
@@ -526,7 +526,7 @@ export default function VersionResourcesPage() {
     versions.length > 0 ? (
       <div className="space-y-6">
         <div className="grid grid-cols-4 gap-3">
-          <div className="rounded-[16px] bg-[#F6F8FC] px-4 py-3.5">
+          <div className="rounded-[16px] bg-[#F3F7FD] px-4 py-3.5">
             <div className="text-[12px] font-semibold" style={{ color: SUB }}>
               已收录
             </div>
@@ -542,7 +542,7 @@ export default function VersionResourcesPage() {
               { k: "monthly_bp" as const, label: "大小月卡均值", v: historyStats.avgMonthlyBp },
             ] as const
           ).map((x) => (
-            <div key={x.k} className="rounded-[16px] bg-[#F6F8FC] px-4 py-3.5">
+            <div key={x.k} className="rounded-[16px] bg-[#F3F7FD] px-4 py-3.5">
               <div className="flex items-center gap-1.5 text-[12px] font-semibold" style={{ color: SUB }}>
                 <span className="h-2 w-2 rounded-full" style={{ background: TIER_BLUES[x.k] }} />
                 {x.label}
@@ -596,7 +596,7 @@ export default function VersionResourcesPage() {
                   setViewTab("detail");
                 }}
                 className={`grid w-full ${HIST_COLS} items-center gap-3 rounded-[12px] border-t px-0 py-2.5 text-left transition-colors duration-150 ${
-                  isSelected ? "bg-[#EEF4FC]" : "hover:bg-[#F6F8FC]"
+                  isSelected ? "bg-[#EEF4FC]" : "hover:bg-[#F3F7FD]"
                 }`}
                 style={{ borderColor: LINE }}
               >

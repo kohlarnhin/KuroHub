@@ -228,7 +228,7 @@ export default function GachaDetailHero({
             if (e.key === "Enter") commitAlias();
           }}
           placeholder="输入备注名，留空则用角色名"
-          className="w-full select-text rounded-[14px] bg-[#F6F8FC] px-4 py-2.5 text-[15px] font-semibold text-black outline-none placeholder:font-normal placeholder:text-[#AEAEB2] focus:bg-[#E9F2FF]"
+          className="w-full select-text rounded-[14px] bg-[#F3F7FD] px-4 py-2.5 text-[15px] font-semibold text-black outline-none placeholder:font-normal placeholder:text-[#AEAEB2] focus:bg-[#E9F2FF]"
         />
       </GachaModal>
 

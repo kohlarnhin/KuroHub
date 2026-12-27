@@ -63,7 +63,7 @@ export default function BannerListCard({ banners, nowUnix }: BannerListCardProps
             return (
               <div
                 key={b.id}
-                className={`flex items-center gap-3.5 rounded-[18px] bg-[#F6F8FC] px-3.5 py-3 ${ended ? "opacity-50" : ""}`}
+                className={`flex items-center gap-3.5 rounded-[18px] bg-[#F3F7FD] px-3.5 py-3 ${ended ? "opacity-50" : ""}`}
               >
                 <div className="p-[5px]">
                   {lead ? (

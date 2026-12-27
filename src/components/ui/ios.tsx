@@ -57,7 +57,7 @@ export const IOS = {
   purple: "#5856D6",
   gray: "#8E8E93",
   gray2: "#AEAEB2",
-  fill: "#F6F8FC",
+  fill: "#F3F7FD",
   separator: "#EDF2F9",
   ink: "#000000",
 };
@@ -153,7 +153,7 @@ export function TintWidget({
 /** 卡内灰底小格 */
 export function Tile({ className, children, ...rest }: DivProps) {
   return (
-    <div className={cx("rounded-[18px] bg-[#F6F8FC] p-3.5", className)} {...rest}>
+    <div className={cx("rounded-[18px] bg-[#F3F7FD] p-3.5", className)} {...rest}>
       {children}
     </div>
   );
