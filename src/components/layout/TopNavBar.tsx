@@ -1,7 +1,22 @@
-import React, { useMemo, useRef } from "react";
+import React, { useMemo } from "react";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Minus, Square, X } from "lucide-react";
-import { useGsapNavUnderline } from "../../hooks/useGsapReveal";
+import {
+  Bell,
+  CalendarClock,
+  Info,
+  Layers,
+  LayoutGrid,
+  MessagesSquare,
+  Minus,
+  Package,
+  ScrollText,
+  Settings2,
+  Sparkles,
+  Square,
+  UserRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import type { GameKey, NavKey, PgrNavKey } from "../../types";
 import KuroLogo from "../common/KuroLogo";
 
@@ -32,6 +47,34 @@ interface TopNavBarProps {
   hasErrorLog: boolean;
 }
 
+const NAV_ICONS: Record<string, LucideIcon> = {
+  dashboard: LayoutGrid,
+  pgr_home: LayoutGrid,
+  accounts: UserRound,
+  pgr_accounts: UserRound,
+  gacha: Sparkles,
+  calendar: CalendarClock,
+  pgr_calendar: CalendarClock,
+  resources: Package,
+  multi_channel: Layers,
+  kurobbs: MessagesSquare,
+  reminders: Bell,
+  paths: Settings2,
+  pgr_settings: Settings2,
+  logs: ScrollText,
+  pgr_logs: ScrollText,
+  about: Info,
+};
+
+interface DockItem {
+  key: string;
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  dot?: "blue" | "red" | null;
+  title?: string;
+}
+
 /**
  * 一体化融合标题栏（取代系统原生顶栏）：
  * - 任意空白处按住左键即可流畅拖动窗口
@@ -57,8 +100,6 @@ export default function TopNavBar({
   unsavedChangesCount,
   hasErrorLog,
 }: TopNavBarProps) {
-  const navRef = useRef<HTMLElement>(null);
-  const indicatorRef = useRef<HTMLDivElement>(null);
 
   const wuwaNavItems = useMemo(() => {
     const items: { key: NavKey; label: string }[] = [
@@ -96,12 +137,7 @@ export default function TopNavBar({
           ? normalizedWuwaKey
           : normalizedPgrKey;
 
-  useGsapNavUnderline(
-    navRef,
-    indicatorRef,
-    `[data-nav-key="${activeKey}"]`,
-    [game, activeKey, kuroBbsActive, remindersActive, aboutActive, multiChannelEnabled]
-  );
+
 
   const handleHeaderMouseDown = (e: React.MouseEvent<HTMLElement>) => {
     if (e.button !== 0) return;
@@ -127,241 +163,176 @@ export default function TopNavBar({
       .catch(() => {});
   };
 
-  return (
-    <header
-      data-tauri-drag-region
-      onMouseDown={handleHeaderMouseDown}
-      className="relative z-20 flex h-[62px] shrink-0 items-center justify-between pl-7 pr-3.5"
+  const dockItems: DockItem[] = [];
+  const pushSpecial = () => {
+    dockItems.push({
+      key: "kurobbs",
+      label: "库街区",
+      active: activeKey === "kurobbs",
+      onClick: onOpenKuroBbs,
+    });
+    dockItems.push({
+      key: "reminders",
+      label: "提醒",
+      active: activeKey === "reminders",
+      onClick: onOpenReminders,
+    });
+  };
+  if (game === "wuwa") {
+    for (const item of wuwaNavItems) {
+      if (item.key === "paths") pushSpecial();
+      dockItems.push({
+        key: item.key,
+        label: item.label,
+        active: activeKey === item.key,
+        onClick: () => onSelectWuwaNav(item.key),
+        dot:
+          item.key === "paths" && unsavedChangesCount > 0
+            ? "blue"
+            : item.key === "logs" && hasErrorLog
+              ? "red"
+              : null,
+      });
+    }
+  } else {
+    for (const item of PGR_NAV_ITEMS) {
+      if (item.key === "pgr_settings") pushSpecial();
+      dockItems.push({
+        key: item.key,
+        label: item.label,
+        active: activeKey === item.key,
+        onClick: () => onSelectPgrNav(item.key),
+        dot:
+          item.key === "pgr_settings" && unsavedChangesCount > 0
+            ? "blue"
+            : item.key === "pgr_logs" && hasErrorLog
+              ? "red"
+              : null,
+      });
+    }
+  }
+  dockItems.push({
+    key: "about",
+    label: "关于",
+    active: activeKey === "about",
+    onClick: onOpenAbout,
+    dot: hasUpdate ? "blue" : null,
+    title: hasUpdate ? "发现 KuroHub 新版本，点击前往更新" : "关于 KuroHub 与版本更新",
+  });
+
+  const gameBtn = (key: GameKey, label: string) => (
+    <button
+      type="button"
+      onClick={() => onSelectGame(key)}
+      className={`rounded-full px-3.5 py-1 transition-colors duration-200 ${
+        game === key
+          ? "bg-[#007AFF] font-semibold text-white"
+          : "font-medium text-[#5B6B80] hover:text-[#1C1C1E]"
+      }`}
     >
-      {/* 左侧：鸣潮唤取 Logo + 双游切换胶囊 */}
-      <div className="flex shrink-0 items-center gap-4">
-        <button
-          type="button"
-          onClick={() =>
-            game === "wuwa"
-              ? onSelectWuwaNav("dashboard")
-              : onSelectPgrNav("pgr_home")
-          }
-          className="flex shrink-0 items-center gap-2.5 text-left transition hover:opacity-90"
-        >
-          <KuroLogo size={36} className="shrink-0" />
-          <div className="leading-tight">
+      {label}
+    </button>
+  );
+
+  return (
+    <>
+      <header
+        data-tauri-drag-region
+        onMouseDown={handleHeaderMouseDown}
+        className="relative z-20 flex h-[58px] shrink-0 items-center justify-between pl-7 pr-3.5"
+      >
+        {/* 左侧：Logo + 双游切换 */}
+        <div className="flex shrink-0 items-center gap-4">
+          <button
+            type="button"
+            onClick={() =>
+              game === "wuwa"
+                ? onSelectWuwaNav("dashboard")
+                : onSelectPgrNav("pgr_home")
+            }
+            className="flex shrink-0 items-center gap-2.5 text-left transition-opacity hover:opacity-90"
+          >
+            <KuroLogo size={34} className="shrink-0" />
             <div className="text-[15.5px] font-bold tracking-tight text-[#0F1F38]">
               KuroHub
             </div>
-            <div className="text-[10.5px] text-[#7A90AD]">库洛游戏助手</div>
-          </div>
-        </button>
+          </button>
 
-        <div className="kh-light-pill inline-flex items-center rounded-full p-1 text-[12px]">
+          <div className="inline-flex items-center rounded-full bg-white p-[3px] text-[12.5px] shadow-[0_0_0_1px_rgba(15,31,56,0.06)]">
+            {gameBtn("wuwa", "鸣潮")}
+            {gameBtn("pgr", "战双帕弥什")}
+          </div>
+        </div>
+
+        {/* 右侧：最小化 / 固定尺寸占位 / 关闭到托盘 */}
+        <div className="flex w-[140px] shrink-0 items-center justify-end gap-1">
           <button
             type="button"
-            onClick={() => onSelectGame("wuwa")}
-            className={`rounded-full px-3.5 py-1 transition-all duration-200 ${
-              game === "wuwa"
-                ? "bg-gradient-to-r from-[#1D6FD6] to-[#34A4EE] font-semibold text-white shadow-[0_3px_10px_rgba(29,111,214,0.28)]"
-                : "font-medium text-[#566C8A] hover:text-[#0F1F38]"
-            }`}
+            onClick={handleMinimize}
+            onMouseDown={(e) => e.stopPropagation()}
+            aria-label="最小化"
+            title="最小化"
+            className="flex h-8 w-9 items-center justify-center rounded-lg text-[#354E6E] transition-colors hover:bg-white hover:text-[#0F1F38]"
           >
-            鸣潮
+            <Minus className="h-4 w-4 stroke-[1.75]" />
           </button>
           <button
             type="button"
-            onClick={() => onSelectGame("pgr")}
-            className={`rounded-full px-3.5 py-1 transition-all duration-200 ${
-              game === "pgr"
-                ? "bg-gradient-to-r from-[#1D6FD6] to-[#34A4EE] font-semibold text-white shadow-[0_3px_10px_rgba(29,111,214,0.28)]"
-                : "font-medium text-[#566C8A] hover:text-[#0F1F38]"
-            }`}
+            disabled
+            onMouseDown={(e) => e.stopPropagation()}
+            aria-label="已锁定固定窗口尺寸"
+            title="已锁定固定窗口尺寸"
+            className="flex h-8 w-9 cursor-default items-center justify-center rounded-lg text-[#354E6E] opacity-30"
           >
-            战双帕弥什
+            <Square className="h-[11.5px] w-[11.5px] stroke-[1.7]" />
+          </button>
+          <button
+            type="button"
+            onClick={handleCloseToTray}
+            onMouseDown={(e) => e.stopPropagation()}
+            aria-label="关闭至系统托盘"
+            title="关闭（隐藏至系统托盘）"
+            className="flex h-8 w-9 items-center justify-center rounded-lg text-[#354E6E] transition-colors hover:bg-[#E5485D] hover:text-white"
+          >
+            <X className="h-4 w-4 stroke-[1.8]" />
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* 中部：主导航菜单 */}
+      {/* 底部悬浮 Dock：当前页显示图标+名称，其余只显示图标 */}
       <nav
-        ref={navRef}
-        className="relative flex h-full items-center gap-1 px-2"
+        data-no-drag
+        className="kh-dock fixed bottom-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-[24px] p-2"
       >
-        <div
-          ref={indicatorRef}
-          className="pointer-events-none absolute bottom-[11px] left-0 h-[2.5px] rounded-full opacity-0"
-          style={{
-            background: "linear-gradient(90deg, #1E70D8 0%, #4AC3FA 100%)",
-            boxShadow: "0 2px 8px rgba(31, 116, 220, 0.35)",
-          }}
-        />
-
-        {game === "wuwa"
-          ? wuwaNavItems.map((item) => {
-              const active =
-                !kuroBbsActive &&
-                !remindersActive &&
-                !aboutActive &&
-                normalizedWuwaKey === item.key;
-              return (
-                <React.Fragment key={item.key}>
-                  {item.key === "paths" && (
-                    <>
-                      <button
-                        data-nav-key="kurobbs"
-                        type="button"
-                        onClick={onOpenKuroBbs}
-                        className={`relative flex h-full shrink-0 items-center whitespace-nowrap px-2.5 text-[13px] transition-colors ${
-                          kuroBbsActive
-                            ? "font-bold text-[#1967CC]"
-                            : "font-medium text-[#4D6380] hover:text-[#0F1F38]"
-                        }`}
-                      >
-                        库街区
-                      </button>
-                      <button
-                        data-nav-key="reminders"
-                        type="button"
-                        onClick={onOpenReminders}
-                        className={`relative flex h-full shrink-0 items-center whitespace-nowrap px-2.5 text-[13px] transition-colors ${
-                          remindersActive
-                            ? "font-bold text-[#1967CC]"
-                            : "font-medium text-[#4D6380] hover:text-[#0F1F38]"
-                        }`}
-                      >
-                        提醒
-                      </button>
-                    </>
-                  )}
-                  <button
-                    data-nav-key={item.key}
-                    type="button"
-                    onClick={() => onSelectWuwaNav(item.key)}
-                    className={`relative flex h-full shrink-0 items-center whitespace-nowrap px-2.5 text-[13px] transition-colors ${
-                      active
-                        ? "font-bold text-[#1967CC]"
-                        : "font-medium text-[#4D6380] hover:text-[#0F1F38]"
-                    }`}
-                  >
-                    {item.label}
-                    {item.key === "paths" && unsavedChangesCount > 0 && (
-                      <span className="ml-1.5 h-1.5 w-1.5 rounded-full bg-[#1F74DC]" />
-                    )}
-                    {item.key === "logs" && hasErrorLog && (
-                      <span className="ml-1.5 h-1.5 w-1.5 rounded-full bg-[#E2485B]" />
-                    )}
-                  </button>
-                </React.Fragment>
-              );
-            })
-          : PGR_NAV_ITEMS.map((item) => {
-              const active =
-                !kuroBbsActive &&
-                !remindersActive &&
-                !aboutActive &&
-                normalizedPgrKey === item.key;
-              return (
-                <React.Fragment key={item.key}>
-                  {item.key === "pgr_settings" && (
-                    <>
-                      <button
-                        data-nav-key="kurobbs"
-                        type="button"
-                        onClick={onOpenKuroBbs}
-                        className={`relative flex h-full shrink-0 items-center whitespace-nowrap px-2.5 text-[13px] transition-colors ${
-                          kuroBbsActive
-                            ? "font-bold text-[#1967CC]"
-                            : "font-medium text-[#4D6380] hover:text-[#0F1F38]"
-                        }`}
-                      >
-                        库街区
-                      </button>
-                      <button
-                        data-nav-key="reminders"
-                        type="button"
-                        onClick={onOpenReminders}
-                        className={`relative flex h-full shrink-0 items-center whitespace-nowrap px-2.5 text-[13px] transition-colors ${
-                          remindersActive
-                            ? "font-bold text-[#1967CC]"
-                            : "font-medium text-[#4D6380] hover:text-[#0F1F38]"
-                        }`}
-                      >
-                        提醒
-                      </button>
-                    </>
-                  )}
-                  <button
-                    data-nav-key={item.key}
-                    type="button"
-                    onClick={() => onSelectPgrNav(item.key)}
-                    className={`relative flex h-full shrink-0 items-center whitespace-nowrap px-2.5 text-[13px] transition-colors ${
-                      active
-                        ? "font-bold text-[#1967CC]"
-                        : "font-medium text-[#4D6380] hover:text-[#0F1F38]"
-                    }`}
-                  >
-                    {item.label}
-                    {item.key === "pgr_settings" && unsavedChangesCount > 0 && (
-                      <span className="ml-1.5 h-1.5 w-1.5 rounded-full bg-[#1F74DC]" />
-                    )}
-                    {item.key === "pgr_logs" && hasErrorLog && (
-                      <span className="ml-1.5 h-1.5 w-1.5 rounded-full bg-[#E2485B]" />
-                    )}
-                  </button>
-                </React.Fragment>
-              );
-            })}
-
-        <button
-          data-nav-key="about"
-          type="button"
-          onClick={onOpenAbout}
-          title={hasUpdate ? "发现 KuroHub 新版本，点击前往更新" : "关于 KuroHub 与版本更新"}
-          className={`relative flex h-full shrink-0 items-center whitespace-nowrap px-2.5 text-[13px] transition-colors ${
-            aboutActive
-              ? "font-bold text-[#1967CC]"
-              : "font-medium text-[#4D6380] hover:text-[#0F1F38]"
-          }`}
-        >
-          关于
-          {hasUpdate && (
-            <span className="ml-1.5 inline-flex h-2 w-2 rounded-full bg-[#1F74DC] shadow-[0_0_8px_rgba(31,116,220,0.75)]" />
-          )}
-        </button>
+        {dockItems.map((item) => {
+          const Icon = NAV_ICONS[item.key] ?? LayoutGrid;
+          return (
+            <button
+              key={item.key}
+              data-nav-key={item.key}
+              type="button"
+              onClick={item.onClick}
+              title={item.title ?? item.label}
+              aria-label={item.label}
+              className={`relative flex h-[46px] shrink-0 items-center gap-2 whitespace-nowrap rounded-2xl text-[13px] font-semibold transition-colors duration-200 ${
+                item.active
+                  ? "bg-[#007AFF] px-[18px] text-white"
+                  : "w-[46px] justify-center text-[#5B6B80] hover:bg-[#EEF4FC] hover:text-[#1C1C1E]"
+              }`}
+            >
+              <Icon className="h-[19px] w-[19px] shrink-0 stroke-[1.9]" />
+              {item.active && <span>{item.label}</span>}
+              {item.dot && (
+                <span
+                  className={`absolute right-[9px] top-[9px] h-2 w-2 rounded-full ring-2 ${
+                    item.active ? "ring-[#007AFF]" : "ring-white"
+                  } ${item.dot === "red" ? "bg-[#E5484D]" : item.active ? "bg-white" : "bg-[#007AFF]"}`}
+                />
+              )}
+            </button>
+          );
+        })}
       </nav>
-
-      {/* 右侧：融合系统三按键（最小化 / 固定尺寸占位 / 关闭到托盘） */}
-      <div className="flex w-[140px] shrink-0 items-center justify-end gap-1">
-        <button
-          type="button"
-          onClick={handleMinimize}
-          onMouseDown={(e) => e.stopPropagation()}
-          aria-label="最小化"
-          title="最小化"
-          className="flex h-8 w-9 items-center justify-center rounded-lg text-[#354E6E] transition-colors hover:bg-white/80 hover:text-[#0F1F38]"
-        >
-          <Minus className="h-4 w-4 stroke-[1.75]" />
-        </button>
-
-        <button
-          type="button"
-          disabled
-          onMouseDown={(e) => e.stopPropagation()}
-          aria-label="已锁定固定窗口尺寸"
-          title="已锁定固定窗口尺寸"
-          className="flex h-8 w-9 cursor-default items-center justify-center rounded-lg text-[#354E6E] opacity-30"
-        >
-          <Square className="h-[11.5px] w-[11.5px] stroke-[1.7]" />
-        </button>
-
-        <button
-          type="button"
-          onClick={handleCloseToTray}
-          onMouseDown={(e) => e.stopPropagation()}
-          aria-label="关闭至系统托盘"
-          title="关闭（隐藏至系统托盘）"
-          className="flex h-8 w-9 items-center justify-center rounded-lg text-[#354E6E] transition-colors hover:bg-[#E5485D] hover:text-white"
-        >
-          <X className="h-4 w-4 stroke-[1.8]" />
-        </button>
-      </div>
-    </header>
+    </>
   );
 }

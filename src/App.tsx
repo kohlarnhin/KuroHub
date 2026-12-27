@@ -282,7 +282,7 @@ export default function App() {
       data-game={game}
       data-stage={isHomeStage ? "home" : "page"}
       className={`relative flex h-screen w-screen flex-col overflow-hidden text-[#0F1F38] select-none ${
-        isHomeStage ? "bg-[#F3F8FE]" : "bg-[#EEF3FA]"
+        isHomeStage ? "bg-[#F3F8FE]" : "bg-gradient-to-b from-[#F3F8FF] to-white"
       }`}
     >
       {/* 立绘与氛围背景只在探索大厅出现，其余页面为纯净 iOS 小组件画布 */}
@@ -310,7 +310,7 @@ export default function App() {
       />
 
       <main
-        className={`relative z-10 flex min-h-0 flex-1 flex-col px-7 pb-5 pt-1 ${
+        className={`relative z-10 flex min-h-0 flex-1 flex-col px-7 pb-[92px] pt-1 ${
           isSingleScreenView ? "overflow-hidden" : "overflow-y-auto"
         }`}
       >
