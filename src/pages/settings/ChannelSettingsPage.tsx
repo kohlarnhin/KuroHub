@@ -1,13 +1,26 @@
 import React from "react";
-import { GitFork, Globe, Loader2, LogOut, Power, Save, Search } from "lucide-react";
-import { IOS, PageHeader, PillButton, Toggle, Widget } from "../../components/ui/ios";
-import type { AppConfig, EnvironmentSummary } from "../../types";
+import {
+  AlertTriangle,
+  FolderOpen,
+  GitFork,
+  Globe,
+  Loader2,
+  LogOut,
+  Power,
+  RefreshCw,
+  Save,
+  Search,
+  ShieldOff,
+} from "lucide-react";
+import { Badge, IOS, PageHeader, PillButton, Tile, Toggle, Widget } from "../../components/ui/ios";
+import type { AppConfig, EnvironmentSummary, GpIpv6Status } from "../../types";
 import ChannelPathRow, { FieldInput, RowIcon, SettingRow, SettingsGroup } from "./ChannelPathRow";
 import SyncStrategyCards from "./SyncStrategyCards";
 
 interface ChannelSettingsPageProps {
   draft: AppConfig;
   env: EnvironmentSummary | null;
+  gpIpv6Status: GpIpv6Status | null;
   unsavedChangesCount: number;
   busyAction: string | null;
   isBusy: boolean;
@@ -25,6 +38,7 @@ interface ChannelSettingsPageProps {
       | "pgr_launcher_exe",
     title: string
   ) => void;
+  onToggleGpIpv6: (enabled: boolean) => void;
   onDiscard: () => void;
   onSave: () => void;
 }
@@ -32,6 +46,7 @@ interface ChannelSettingsPageProps {
 export default function ChannelSettingsPage({
   draft,
   env,
+  gpIpv6Status,
   unsavedChangesCount,
   busyAction,
   isBusy,
@@ -39,6 +54,7 @@ export default function ChannelSettingsPage({
   onAutoDetect,
   onPickFolder,
   onPickExe,
+  onToggleGpIpv6,
   onDiscard,
   onSave,
 }: ChannelSettingsPageProps) {
@@ -258,7 +274,10 @@ export default function ChannelSettingsPage({
             />
           </SettingsGroup>
 
-          <SettingsGroup title="网络" footer="支持 http:// 与 socks5://，留空跟随系统代理">
+          <SettingsGroup
+            title="网络"
+            footer="代理支持 http:// 与 socks5://；国际服禁用 IPv6 通过 Windows WFP 内核仅拦截国际服主程序，不影响国服与其他软件，切换需管理员授权。"
+          >
             <SettingRow
               icon={
                 <RowIcon bg={IOS.blue}>
@@ -284,6 +303,95 @@ export default function ChannelSettingsPage({
                 onChange={(e) => onChangeDraft({ ...draft, custom_proxy: e.target.value })}
                 placeholder="不填就跟随系统代理"
               />
+            </SettingRow>
+
+            <SettingRow
+              icon={
+                <RowIcon bg={IOS.orange}>
+                  <ShieldOff className="h-4 w-4" />
+                </RowIcon>
+              }
+              title={
+                <span className="inline-flex items-center gap-2">
+                  <span>国际服禁用 IPv6</span>
+                  {gpIpv6Status?.enabled ? (
+                    gpIpv6Status.path_mismatch ? (
+                      <Badge tone="orange">目录已变更</Badge>
+                    ) : (
+                      <Badge tone="green">生效中</Badge>
+                    )
+                  ) : (
+                    <Badge tone="gray">未开启</Badge>
+                  )}
+                </span>
+              }
+              desc="仅拦截国际服客户端公网 IPv6（无需开防火墙），防止绕过代理直连高延迟节点"
+              control={
+                <>
+                  {busyAction === "gp_ipv6" && (
+                    <Loader2 className="h-4 w-4 animate-spin text-[#007AFF]" />
+                  )}
+                  <Toggle
+                    label="对鸣潮国际服单独禁用 IPv6"
+                    checked={Boolean(gpIpv6Status?.enabled)}
+                    disabled={
+                      isBusy ||
+                      (!gpIpv6Status?.enabled && !gpIpv6Status?.exe_exists)
+                    }
+                    onChange={(v) => onToggleGpIpv6(v)}
+                  />
+                </>
+              }
+            >
+              <Tile className="!p-3 space-y-2">
+                {gpIpv6Status?.exe_exists && gpIpv6Status.exe_path ? (
+                  <>
+                    <div
+                      className="truncate font-mono text-[11px] text-[#5B6B80]"
+                      title={gpIpv6Status.exe_path}
+                    >
+                      {gpIpv6Status.exe_path}
+                    </div>
+                    {gpIpv6Status.enabled && gpIpv6Status.path_mismatch && (
+                      <div className="flex items-center justify-between gap-2 pt-0.5">
+                        <span className="flex items-center gap-1 text-[11.5px] font-medium text-[#D97706]">
+                          <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                          国际服目录已变化，请重新应用规则
+                        </span>
+                        <PillButton
+                          variant="tinted"
+                          size="sm"
+                          disabled={isBusy}
+                          onClick={() => onToggleGpIpv6(true)}
+                          icon={<RefreshCw className="h-3 w-3" />}
+                        >
+                          重新应用
+                        </PillButton>
+                      </div>
+                    )}
+                    {gpIpv6Status.game_running && (
+                      <div className="text-[11.5px] text-[#8E8E93]">
+                        检测到鸣潮正在运行，切换后退出重登即可生效。
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[12px] text-[#8E8E93]">
+                      未识别到国际服主程序（Client-Win64-Shipping.exe）
+                    </span>
+                    <PillButton
+                      variant="tinted"
+                      size="sm"
+                      disabled={isBusy}
+                      onClick={() => onPickFolder("gp_path", "国际服 游戏目录")}
+                      icon={<FolderOpen className="h-3.5 w-3.5" />}
+                    >
+                      指定目录
+                    </PillButton>
+                  </div>
+                )}
+              </Tile>
             </SettingRow>
           </SettingsGroup>
         </div>

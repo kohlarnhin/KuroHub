@@ -6,6 +6,8 @@ import type {
   AppState,
   BannerNotice,
   EnvironmentSummary,
+  GpIpv6Status,
+  GpIpv6ToggleResult,
   LogEntry,
   ProgressEvent,
   SwitchResult,
@@ -42,6 +44,7 @@ export function useSyncWorkspace() {
   const [plan, setPlan] = useState<SyncPlanReport | null>(null);
   const [caches, setCaches] = useState<TempCacheItem[]>([]);
   const [logs, setLogs] = useState<LogEntry[]>([]);
+  const [gpIpv6Status, setGpIpv6Status] = useState<GpIpv6Status | null>(null);
 
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -50,12 +53,15 @@ export function useSyncWorkspace() {
 
   const refreshAll = useCallback(async () => {
     try {
-      const [cfg, st, e, lg, tc] = await Promise.all([
+      const [cfg, st, e, lg, tc, ipv6] = await Promise.all([
         invoke<AppConfig>("get_config"),
         invoke<AppState>("get_app_state"),
         invoke<EnvironmentSummary>("get_environment"),
         invoke<LogEntry[]>("get_logs"),
         invoke<TempCacheItem[]>("inspect_temp_caches"),
+        invoke<GpIpv6Status>("get_gp_ipv6_status", {
+          gpPathOverride: null,
+        }).catch(() => null),
       ]);
       setConfig(cfg);
       setDraft(cfg);
@@ -63,6 +69,7 @@ export function useSyncWorkspace() {
       setEnv(e);
       setLogs(lg);
       setCaches(tc);
+      if (ipv6) setGpIpv6Status(ipv6);
     } catch (err) {
       setBanner({ type: "error", text: `读取环境状态失败: ${String(err)}` });
     }
@@ -99,6 +106,23 @@ export function useSyncWorkspace() {
       unlistenRestore.then((fn) => fn());
     };
   }, [refreshAll]);
+
+  // 草稿中的国际服路径变化时，实时重算目标 Client-Win64-Shipping.exe 与内核 WFP 匹配状态
+  const draftGpPath = draft?.gp_path ?? "";
+  useEffect(() => {
+    if (!draft) return;
+    let active = true;
+    invoke<GpIpv6Status>("get_gp_ipv6_status", {
+      gpPathOverride: draftGpPath || null,
+    })
+      .then((st) => {
+        if (active) setGpIpv6Status(st);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [draftGpPath, Boolean(draft)]);
 
   const diskStateMeta = useMemo<DiskStateMeta>(() => {
     const s = env?.disk_state.state ?? "uninitialized";
@@ -249,6 +273,52 @@ export function useSyncWorkspace() {
       });
     } catch (err) {
       setBanner({ type: "error", text: String(err) });
+    }
+  };
+
+  const handleToggleGpIpv6 = async (enabled: boolean) => {
+    if (isBusy) return;
+    setBusyAction("gp_ipv6");
+    setBanner(null);
+    try {
+      const res = await invoke<GpIpv6ToggleResult>("set_gp_ipv6_block", {
+        enabled,
+        gpPathOverride: draft?.gp_path || null,
+      });
+      setGpIpv6Status(res.status);
+      setConfig((prev) =>
+        prev
+          ? {
+              ...prev,
+              gp_block_ipv6: res.config.gp_block_ipv6,
+              gp_block_ipv6_exe: res.config.gp_block_ipv6_exe,
+              gp_path: prev.gp_path || res.config.gp_path,
+            }
+          : res.config
+      );
+      setDraft((prev) =>
+        prev
+          ? {
+              ...prev,
+              gp_block_ipv6: res.config.gp_block_ipv6,
+              gp_block_ipv6_exe: res.config.gp_block_ipv6_exe,
+              gp_path: prev.gp_path || res.config.gp_path,
+            }
+          : res.config
+      );
+      setBanner({ type: "ok", text: res.message });
+    } catch (err) {
+      const msg = String(err);
+      setBanner({
+        type: msg.includes("已取消") ? "info" : "error",
+        text: msg,
+      });
+      const latest = await invoke<GpIpv6Status>("get_gp_ipv6_status", {
+        gpPathOverride: draft?.gp_path || null,
+      }).catch(() => null);
+      if (latest) setGpIpv6Status(latest);
+    } finally {
+      setBusyAction(null);
     }
   };
 
@@ -416,8 +486,14 @@ export function useSyncWorkspace() {
       setEnv(e);
       setPlan(null);
       setBanner({ type: "ok", text: "渠道设置与同步策略已保存。" });
-      const tc = await invoke<TempCacheItem[]>("inspect_temp_caches");
+      const [tc, ipv6] = await Promise.all([
+        invoke<TempCacheItem[]>("inspect_temp_caches"),
+        invoke<GpIpv6Status>("get_gp_ipv6_status", {
+          gpPathOverride: draft.gp_path || null,
+        }).catch(() => null),
+      ]);
       setCaches(tc);
+      if (ipv6) setGpIpv6Status(ipv6);
     } catch (err) {
       setBanner({ type: "error", text: String(err) });
     } finally {
@@ -503,6 +579,7 @@ export function useSyncWorkspace() {
     plan,
     caches,
     logs,
+    gpIpv6Status,
     busyAction,
     isBusy,
     refreshing,
@@ -522,6 +599,7 @@ export function useSyncWorkspace() {
     handleManualRefresh,
     handleToggleAutoExit,
     handleToggleAutoStart,
+    handleToggleGpIpv6,
     handleAnalyze,
     handleWeGameSync,
     handleGpSync,

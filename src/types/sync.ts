@@ -41,6 +41,24 @@ export interface AppConfig {
   auto_start_enabled: boolean;
   download_concurrency: number;
   custom_proxy: string;
+  gp_block_ipv6: boolean;
+  gp_block_ipv6_exe: string;
+}
+
+export interface GpIpv6Status {
+  enabled: boolean;
+  verified_by_kernel: boolean;
+  exe_path: string | null;
+  exe_exists: boolean;
+  applied_exe_path: string | null;
+  path_mismatch: boolean;
+  game_running: boolean;
+}
+
+export interface GpIpv6ToggleResult {
+  status: GpIpv6Status;
+  config: AppConfig;
+  message: string;
 }
 
 export interface AppState {

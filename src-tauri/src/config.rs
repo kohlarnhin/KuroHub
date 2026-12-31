@@ -34,6 +34,10 @@ pub struct AppConfig {
     pub download_concurrency: usize,
     /// 可选自定义代理（留空则自动跟随 Windows 系统代理，例如 http://127.0.0.1:7890 或 socks5://127.0.0.1:7890）
     pub custom_proxy: String,
+    /// 是否对鸣潮国际服客户端（Client-Win64-Shipping.exe）单独禁用 IPv6（WFP 内核过滤）
+    pub gp_block_ipv6: bool,
+    /// 上次成功应用国际服 IPv6 拦截时绑定的 Client-Win64-Shipping.exe 路径
+    pub gp_block_ipv6_exe: String,
 }
 
 impl Default for AppConfig {
@@ -53,6 +57,8 @@ impl Default for AppConfig {
             auto_start_enabled: true,
             download_concurrency: 12,
             custom_proxy: String::new(),
+            gp_block_ipv6: false,
+            gp_block_ipv6_exe: String::new(),
         };
         auto_detect_defaults(&mut cfg);
         cfg

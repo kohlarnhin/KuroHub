@@ -1,6 +1,6 @@
 [package]
 name = "wuwa-channel-sync"
-version = "1.0.5"
+version = "1.0.6-b1"
 description = "KuroHub · 库洛游戏多端同步与账号中心（鸣潮 / 战双帕弥什 / 库街区）"
 authors = ["KuroHub"]
 edition = "2021"
@@ -29,11 +29,13 @@ windows = { version = "0.62", features = [
   "UI_Notifications",
   "Win32_Foundation",
   "Win32_Graphics_Dwm",
+  "Win32_NetworkManagement_WindowsFilteringPlatform",
   "Win32_Security",
   "Win32_Security_Cryptography",
   "Win32_Storage_FileSystem",
   "Win32_System_Diagnostics_ToolHelp",
   "Win32_System_Registry",
+  "Win32_System_Rpc",
   "Win32_System_Threading",
   "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",

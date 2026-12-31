@@ -421,6 +421,7 @@ export default function App() {
                   <ChannelSettingsPage
                     draft={ws.draft}
                     env={ws.env}
+                    gpIpv6Status={ws.gpIpv6Status}
                     unsavedChangesCount={ws.unsavedChangesCount}
                     busyAction={ws.busyAction}
                     isBusy={ws.isBusy}
@@ -428,6 +429,7 @@ export default function App() {
                     onAutoDetect={ws.handleAutoDetect}
                     onPickFolder={ws.pickFolderField}
                     onPickExe={ws.pickExeField}
+                    onToggleGpIpv6={ws.handleToggleGpIpv6}
                     onDiscard={ws.handleDiscardDraft}
                     onSave={ws.handleSaveConfig}
                   />

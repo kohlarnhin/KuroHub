@@ -6,6 +6,7 @@ mod calendar;
 mod commands;
 mod config;
 mod gacha;
+mod gp_ipv6;
 mod kurobbs;
 mod manifest;
 mod pgr;
@@ -38,6 +39,11 @@ fn restore_main_window(app: &tauri::AppHandle) {
 }
 
 fn main() {
+    // 若为按需提权执行的 WFP 轻量辅助调用（如开关国际服 IPv6 拦截），直接执行并退出，不启动 GUI/托盘
+    if let Some(code) = gp_ipv6::maybe_handle_cli_helper() {
+        std::process::exit(code);
+    }
+
     // 单实例守卫：若后台托盘已运行，直接唤醒已有窗口并退出当前重复进程
     let Some(single_guard) = SingleInstanceGuard::acquire_or_wake() else {
         return;
@@ -274,6 +280,8 @@ fn main() {
             commands::sync::get_app_state,
             commands::sync::get_logs,
             commands::sync::save_config_cmd,
+            commands::sync::get_gp_ipv6_status,
+            commands::sync::set_gp_ipv6_block,
             commands::sync::set_autostart_cmd,
             commands::sync::auto_detect_paths,
             commands::sync::pick_folder,

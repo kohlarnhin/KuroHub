@@ -3,6 +3,7 @@ use crate::config::{
     self, auto_detect_defaults, load_config, load_state, resolve_all_paths, save_config,
     save_state, AppConfig, AppState,
 };
+use crate::gp_ipv6::{self, GpIpv6Status, GpIpv6ToggleResult};
 use crate::sync_engine::{
     analyze_sync_plan, execute_gp_sync, execute_wegame_sync, inspect_environment, now_str,
     EnvironmentSummary, ProgressEvent, SyncExecutionResult, SyncPlanReport,
@@ -68,14 +69,55 @@ pub fn get_logs(rt: State<'_, RuntimeState>) -> Vec<LogEntry> {
 
 #[tauri::command]
 pub fn save_config_cmd(
-    cfg: AppConfig,
+    mut cfg: AppConfig,
     rt: State<'_, RuntimeState>,
     app: AppHandle,
 ) -> Result<EnvironmentSummary, String> {
+    // gp_block_ipv6 由专门的内核 WFP 命令即时管理，普通保存设置时保留已应用的内核记录
+    let current = load_config();
+    cfg.gp_block_ipv6 = current.gp_block_ipv6;
+    cfg.gp_block_ipv6_exe = current.gp_block_ipv6_exe;
     save_config(&cfg)?;
     let _ = set_autostart_enabled(cfg.auto_start_enabled);
     push_log(&rt, Some(&app), "ok", "已保存三渠道路径与同步配置");
     Ok(inspect_environment(&cfg))
+}
+
+#[tauri::command]
+pub async fn get_gp_ipv6_status(
+    gp_path_override: Option<String>,
+) -> Result<GpIpv6Status, String> {
+    let cfg = load_config();
+    tokio::task::spawn_blocking(move || gp_ipv6::get_status(&cfg, gp_path_override.as_deref()))
+        .await
+        .map_err(|e| format!("查询国际服 IPv6 状态失败: {e}"))
+}
+
+#[tauri::command]
+pub async fn set_gp_ipv6_block(
+    enabled: bool,
+    gp_path_override: Option<String>,
+    rt: State<'_, RuntimeState>,
+    app: AppHandle,
+) -> Result<GpIpv6ToggleResult, String> {
+    let mut cfg = load_config();
+    let res = tokio::task::spawn_blocking(move || {
+        let (status, message) = gp_ipv6::set_enabled(&mut cfg, enabled, gp_path_override.as_deref())?;
+        save_config(&cfg)?;
+        Ok::<GpIpv6ToggleResult, String>(GpIpv6ToggleResult {
+            status,
+            config: cfg,
+            message,
+        })
+    })
+    .await
+    .map_err(|e| format!("应用国际服 IPv6 设置异常: {e}"))?;
+
+    match &res {
+        Ok(r) => push_log(&rt, Some(&app), "ok", &r.message),
+        Err(e) => push_log(&rt, Some(&app), "warn", format!("国际服 IPv6 设置未生效: {e}")),
+    }
+    res
 }
 
 #[tauri::command]
