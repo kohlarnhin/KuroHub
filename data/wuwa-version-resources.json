@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_name": "Wuthering Waves Bookkeeping",
   "source_url": "https://docs.google.com/spreadsheets/d/1msSsnWBcXKniykf4rWQCEdk2IQuB9JHy/edit",
-  "synced_at": "2026-12-26T08:14:32.950Z",
+  "synced_at": "2026-12-31T07:09:11.445Z",
   "latest_version": "4.0",
   "versions": [
     {
@@ -197,17 +197,17 @@
           "key": "permanent",
           "title": "新增常驻与探索",
           "is_permanent": true,
-          "astrites": 7370,
+          "astrites": 7431,
           "radiant_tide": 0,
           "forging_tide": 0,
           "lustrous_tide": 18,
-          "limited_char_pulls": 46.1,
-          "limited_total_pulls": 46.1,
+          "limited_char_pulls": 46.4,
+          "limited_total_pulls": 46.4,
           "items": [
             {
               "name": "大地图探索（宝箱 / 信标 / 潮汐遗产等）",
               "raw_name": "Exploration",
-              "astrites": 3615,
+              "astrites": 3625,
               "radiant_tide": 0,
               "forging_tide": 0,
               "lustrous_tide": 5,
@@ -316,6 +316,15 @@
               "name": "新机制 / 技能教学",
               "raw_name": "New Skill Trials",
               "astrites": 80,
+              "radiant_tide": 0,
+              "forging_tide": 0,
+              "lustrous_tide": 0,
+              "note": ""
+            },
+            {
+              "name": "图鉴教程收集",
+              "raw_name": "Tutorials Collection",
+              "astrites": 51,
               "radiant_tide": 0,
               "forging_tide": 0,
               "lustrous_tide": 0,
@@ -462,12 +471,12 @@
           "key": "mail",
           "title": "邮件补偿与杂项",
           "is_permanent": false,
-          "astrites": 1140,
+          "astrites": 1300,
           "radiant_tide": 0,
           "forging_tide": 0,
           "lustrous_tide": 0,
-          "limited_char_pulls": 7.1,
-          "limited_total_pulls": 7.1,
+          "limited_char_pulls": 8.1,
+          "limited_total_pulls": 8.1,
           "items": [
             {
               "name": "版本更新维护补偿",
@@ -522,6 +531,15 @@
               "forging_tide": 0,
               "lustrous_tide": 0,
               "note": ""
+            },
+            {
+              "name": "问题补偿（Starpaths Intertwined）",
+              "raw_name": "[Compensation] Starpaths Intertwined",
+              "astrites": 160,
+              "radiant_tide": 0,
+              "forging_tide": 0,
+              "lustrous_tide": 0,
+              "note": ""
             }
           ]
         }
@@ -550,52 +568,52 @@
       },
       "totals": {
         "f2p": {
-          "astrites": 18680,
+          "astrites": 18901,
           "radiant_tide": 22,
           "forging_tide": 7,
           "lustrous_tide": 40,
-          "limited_char_pulls": 138.8,
-          "limited_total_pulls": 145.8
+          "limited_char_pulls": 140.1,
+          "limited_total_pulls": 147.1
         },
         "monthly": {
-          "astrites": 22880,
+          "astrites": 23101,
           "radiant_tide": 22,
           "forging_tide": 7,
           "lustrous_tide": 40,
-          "limited_char_pulls": 165,
-          "limited_total_pulls": 172
+          "limited_char_pulls": 166.4,
+          "limited_total_pulls": 173.4
         },
         "monthly_bp": {
-          "astrites": 23560,
+          "astrites": 23781,
           "radiant_tide": 27,
           "forging_tide": 7,
           "lustrous_tide": 42,
-          "limited_char_pulls": 174.3,
-          "limited_total_pulls": 181.3
+          "limited_char_pulls": 175.6,
+          "limited_total_pulls": 182.6
         },
         "f2p_without_permanent": {
-          "astrites": 11310,
+          "astrites": 11470,
           "radiant_tide": 22,
           "forging_tide": 7,
           "lustrous_tide": 22,
-          "limited_char_pulls": 92.7,
-          "limited_total_pulls": 99.7
+          "limited_char_pulls": 93.7,
+          "limited_total_pulls": 100.7
         },
         "monthly_without_permanent": {
-          "astrites": 15510,
+          "astrites": 15670,
           "radiant_tide": 22,
           "forging_tide": 7,
           "lustrous_tide": 22,
-          "limited_char_pulls": 118.9,
-          "limited_total_pulls": 125.9
+          "limited_char_pulls": 119.9,
+          "limited_total_pulls": 126.9
         },
         "monthly_bp_without_permanent": {
-          "astrites": 16190,
+          "astrites": 16350,
           "radiant_tide": 27,
           "forging_tide": 7,
           "lustrous_tide": 24,
-          "limited_char_pulls": 128.2,
-          "limited_total_pulls": 135.2
+          "limited_char_pulls": 129.2,
+          "limited_total_pulls": 136.2
         }
       },
       "excluded_global_only": [
