@@ -2,7 +2,7 @@
   "schema_version": 1,
   "source_name": "Wuthering Waves Bookkeeping",
   "source_url": "https://docs.google.com/spreadsheets/d/1msSsnWBcXKniykf4rWQCEdk2IQuB9JHy/edit",
-  "synced_at": "2026-12-31T07:09:11.445Z",
+  "synced_at": "2027-01-01T07:30:52.593Z",
   "latest_version": "4.0",
   "versions": [
     {
@@ -197,12 +197,12 @@
           "key": "permanent",
           "title": "新增常驻与探索",
           "is_permanent": true,
-          "astrites": 7431,
+          "astrites": 7451,
           "radiant_tide": 0,
           "forging_tide": 0,
           "lustrous_tide": 18,
-          "limited_char_pulls": 46.4,
-          "limited_total_pulls": 46.4,
+          "limited_char_pulls": 46.6,
+          "limited_total_pulls": 46.6,
           "items": [
             {
               "name": "大地图探索（宝箱 / 信标 / 潮汐遗产等）",
@@ -313,8 +313,17 @@
               "note": ""
             },
             {
-              "name": "新机制 / 技能教学",
-              "raw_name": "New Skill Trials",
+              "name": "New Basic Training",
+              "raw_name": "New Basic Training",
+              "astrites": 20,
+              "radiant_tide": 0,
+              "forging_tide": 0,
+              "lustrous_tide": 0,
+              "note": ""
+            },
+            {
+              "name": "New Skill Training",
+              "raw_name": "New Skill Training",
               "astrites": 80,
               "radiant_tide": 0,
               "forging_tide": 0,
@@ -568,28 +577,28 @@
       },
       "totals": {
         "f2p": {
-          "astrites": 18901,
+          "astrites": 18921,
           "radiant_tide": 22,
           "forging_tide": 7,
           "lustrous_tide": 40,
-          "limited_char_pulls": 140.1,
-          "limited_total_pulls": 147.1
+          "limited_char_pulls": 140.3,
+          "limited_total_pulls": 147.3
         },
         "monthly": {
-          "astrites": 23101,
+          "astrites": 23121,
           "radiant_tide": 22,
           "forging_tide": 7,
           "lustrous_tide": 40,
-          "limited_char_pulls": 166.4,
-          "limited_total_pulls": 173.4
+          "limited_char_pulls": 166.5,
+          "limited_total_pulls": 173.5
         },
         "monthly_bp": {
-          "astrites": 23781,
+          "astrites": 23801,
           "radiant_tide": 27,
           "forging_tide": 7,
           "lustrous_tide": 42,
-          "limited_char_pulls": 175.6,
-          "limited_total_pulls": 182.6
+          "limited_char_pulls": 175.8,
+          "limited_total_pulls": 182.8
         },
         "f2p_without_permanent": {
           "astrites": 11470,
